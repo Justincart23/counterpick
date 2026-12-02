@@ -2428,19 +2428,23 @@ function noise(t0,dur,peak,type,f0,f1=f0,q=1,dest=master){const sr=actx.createBu
   f.frequency.setValueAtTime(f0,t0);if(f1!==f0)f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dur);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+.003);
   g.gain.exponentialRampToValueAtTime(.0001,t0+dur);sr.connect(f).connect(g).connect(dest);sr.start(t0,Math.random()*.25);sr.stop(t0+dur+.03)}
 
-/* ---------- music: three tracks (music/*.mp3, levelled to -18 LUFS and baked into gapless loops), crossfaded by what is happening: the Cuud
-   theme in menus, card picks and the shop, the game theme during a match, and the intense theme when a fight is hot (a boss,
-   a last life, match point). All three loop quietly once loaded, so a switch is just a crossfade and every track keeps its place ---------- */
-const MUSIC_FILES={menu:'music/cuud-theme.mp3',play:'music/game-theme.mp3',hot:'music/cuud-intense.mp3'},MUSIC_GAIN=.5;
-const musicTr={};let musicTimer=0;
-function musicHot(){if(game.bg||game.state!=='play')return false;if(survOn())return enemies().some(e=>e.boss&&e.alive)||game.lives<=1;return game.target<99&&Math.max(...game.wins)>=game.target-1}
-function musicWant(){const k=game.bg||(game.state!=='play'&&game.state!=='ready')?'menu':musicHot()?'hot':'play';return musicTr[k]||!musicTr.menu?k:'menu'}
-function musicLevel(){return(!muted&&settings.music)?(game.state==='pick'||game.state==='shop'?.55:1)*MUSIC_GAIN:0}
-function loadTrack(k){if(!actx||musicTr[k]||typeof fetch!=='function')return Promise.resolve();musicTr[k]=0;
-  return fetch(MUSIC_FILES[k]).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>actx.decodeAudioData(b,ok,no))).then(buf=>{
-    const g=actx.createGain();g.gain.value=0;g.connect(musicGain);const src=actx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(g);src.start();musicTr[k]={g}}).catch(()=>{delete musicTr[k]})}
-function startMusic(){if(!actx||musicTimer)return;loadTrack('menu').then(()=>loadTrack('play')).then(()=>loadTrack('hot'));
-  musicTimer=setInterval(()=>{if(!actx)return;try{const t=actx.currentTime,w=musicWant();musicGain.gain.setTargetAtTime(musicLevel(),t,.4);for(const k in musicTr)if(musicTr[k])musicTr[k].g.gain.setTargetAtTime(k===w?1:0,t,.8)}catch(e){}},120)}
+/* ---------- music: three songs (music/*.mp3, levelled to -18 LUFS and looped on the beat by scripts/music-loops.py). The Cuud theme plays in
+   the menus, lobbies and results. A match takes one of the other two songs and keeps it from start to finish, through every card pick,
+   round and shop; the next match takes the other one. Card screens only turn it down. The song changes only when a match starts or ends ---------- */
+const MUSIC={menu:{f:'music/cuud-theme.mp3',a:13.458,b:73.04421},a:{f:'music/game-theme.mp3',a:3.08,b:47.08},b:{f:'music/cuud-intense.mp3',a:20.024,b:60.024}},MUSIC_GAIN=.38,MUSIC_PICK=.5;
+const musicTr={};let musicTimer=0,musicSong='';
+function musicNext(){musicSong=musicSong?(musicSong==='a'?'b':'a'):Date.now()%2?'a':'b'}   /* not Math.random: that would shift every seeded test */
+function musicWant(){if(game.bg||game.state==='over'||game.state==='idle')return'menu';if(!musicSong)musicNext();
+  if(!musicTr[musicSong]){const o=musicSong==='a'?'b':'a';if(!musicTr[o])return'menu';musicSong=o}return musicSong}
+function musicLevel(){return(!muted&&settings.music)?(game.state==='pick'||game.state==='shop'?MUSIC_PICK:1)*MUSIC_GAIN:0}
+function loadTrack(k){if(!actx||k in musicTr||typeof fetch!=='function')return Promise.resolve();musicTr[k]=0;
+  return fetch(MUSIC[k].f).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>actx.decodeAudioData(b,ok,no))).then(buf=>{musicTr[k]={buf,src:null,g:null,off:0}}).catch(()=>{delete musicTr[k]})}
+/* a song starts from its intro when it comes in, and is stopped once it has faded right out */
+function musicMix(k,on,t){const m=musicTr[k];if(!m)return;
+  if(on){m.off=0;if(!m.src){m.g=actx.createGain();m.g.gain.value=0;m.g.connect(musicGain);m.src=actx.createBufferSource();m.src.buffer=m.buf;m.src.loop=true;m.src.loopStart=MUSIC[k].a;m.src.loopEnd=MUSIC[k].b;m.src.connect(m.g);m.src.start()}m.g.gain.setTargetAtTime(1,t,.5)}
+  else if(m.src){if(!m.off){m.off=t;m.g.gain.setTargetAtTime(0,t,.5)}else if(t-m.off>3.5){m.src.stop();m.src.disconnect();m.g.disconnect();m.src=m.g=null;m.off=0}}}
+function startMusic(){if(!actx||musicTimer)return;loadTrack('menu').then(()=>loadTrack('a')).then(()=>loadTrack('b'));
+  musicTimer=setInterval(()=>{if(!actx)return;try{const t=actx.currentTime,w=musicWant();musicGain.gain.setTargetAtTime(musicLevel(),t,.6);for(const k in MUSIC)musicMix(k,k===w,t)}catch(e){}},120)}
 let sfxWin=0,sfxN=0;
 function sfx(k,ui,local){if(!ui&&!local)fxRec('a',[k]);if(!actx||muted||(game.bg&&!ui))return;const now=actx.currentTime;if(now-sfxWin>.05){sfxWin=now;sfxN=0}if(++sfxN>7&&k!=='die')return;
   const t=now+.005,v=rand(.92,1.08);   // ±8% pitch so rapid fire never sounds identical
@@ -2613,7 +2617,7 @@ function partyPlayers(mode){const R=mode==='party'?[{n:myName||'You'},{cpu:1},{c
     const p=makePlayer(k,ctrl,e.cpu?(mode==='online-guest'?BOTN[k%4]+' · CPU':BOTN[k%4]):e.n);p.team=k%2;p.cos=e.cpu?randomCos():cleanCos(e.cos);if(e.peer)p.peer=e.peer;if(e.cpu&&mode!=='online-guest')p.skill='normal';
     if(game.screen||game.room){p.team=game.ffa?k:e.team??k%2;const c=bsSeatCol(e.seat??k,!game.ffa);p.color=c[0];p.glow=c[1];p.hpMul=net.role==='host'?settings.bsHp:net.roomHp||1;p.padTok=e.peer&&e.peer.tok||'';p.findT=0;if(e.cpu)p.skill=settings.bsCpu}   // Big Screen: four colours apart (or the teams' shades), the host's settings
     return p})}
-function startMatch(mode){if(mode!=='demo')portalSay('gameplayStart',{mode});
+function startMatch(mode){if(mode!=='demo'){portalSay('gameplayStart',{mode});musicNext()}
   game.token++;game.awarded=false;game.endIds=null;game.hitsBy=[0,0,0,0];game.shotsBy=[0,0,0,0];game.hits=0;game.mode=mode;game.capT=6;drops=[];game.bg=mode==='demo';game.wins=[0,0];game.points=[0,0];game.legendAt=null;game.paused=false;game.lastWinner=-1;
   game.screen=(mode==='online-host'||mode==='survival')&&!!net.screen&&net.role==='host';game.bsSurv=game.screen&&mode==='survival';game.room=!game.screen&&!!net.room&&!!net.party&&(mode==='online-host'||mode==='online-guest');game.ffa=game.screen&&!bsTeams()&&!game.bsSurv||game.room&&!!net.ffa;   // Big Screen: Free-for-all, Teams 2v2, or Co-op Survival
   game.target=game.bg||mode==='sandbox'||mode==='survival'?99:game.screen?settings.bsLen:game.room?(net.role==='host'?settings.bsLen:net.tg||5):settings.len;
@@ -5659,7 +5663,7 @@ const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);i
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-02-sandbox3';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-02-music2';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,

@@ -121,7 +121,7 @@ If a point drags past 32 seconds (a duel; 9 s more for each extra fighter in the
 - **Smooth online play:** the joining player's game runs hanging blocks and moving platforms itself and steers toward the host's, and draws the other fighter a few milliseconds in the past along its true path, so nothing shakes between network updates. `net.js` checks both.
 - **Online 1v1** by room code or invite link, peer-to-peer, with no accounts.
 - **CPU opponent** at three skill levels. It reacts to where you *were* a moment ago, swings its aim at a human speed, crosses gaps, climbs walls and blocks.
-- **Music and sound**: three tracks by Aaron Siegel (`music/`, credited under the ♪ at the bottom of Settings) crossfade by moment (Cuud theme in menus and card picks, Game theme in matches, Intense theme when a fight is hot), over the sound effects.
+- **Music and sound**: three songs by Aaron Siegel (`music/`, credited under the ♪ at the bottom of Settings). The Cuud theme plays in menus, lobbies and results. Each match takes the Game theme or the Intense theme and keeps it through every card pick and round, and the next match takes the other one. The music turns down while cards are up. Each song plays its intro once, then loops on the beat (`scripts/music-loops.py` rebuilds them from the masters).
 - **The sky tells the score:** each match starts at night and moves toward dawn as the leader nears the winning score. The last round is announced as FINAL ROUND.
 - Reduced-motion support: screen shake and flashes are toned down when the OS asks for less motion.
 

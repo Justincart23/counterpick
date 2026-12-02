@@ -42,12 +42,17 @@ class MockAudioContext {
     A.sfx(k);
     if (started === before) silent.push(k);
   }
-  // the music is three tracks (music/*.mp3) crossfaded by what is happening: every file must exist, and the choice must follow the game
-  const files = Object.values(A.MUSIC_FILES);
+  // the music is three songs: every file must exist, menus take the theme, and a match keeps one song from start to finish
+  const files = Object.values(A.MUSIC).map(m => m.f);
   for (const f of files) if (!fs.existsSync(require('path').join(__dirname, '..', f))) silent.push('music file ' + f);
+  for (const k in A.MUSIC) A.musicTr[k] = { buf: null, src: null, g: null, off: 0 };
   const want = (state, bg) => { A.game.state = state; A.game.bg = bg; return A.musicWant() };
-  if (want('ready', true) !== 'menu' || want('pick', false) !== 'menu' || want('shop', false) !== 'menu' || want('over', false) !== 'menu') problems.push('music: menus, picks and results should play the Cuud theme');
-  if (want('play', false) !== 'menu' && want('play', false) !== 'play' && want('play', false) !== 'hot') problems.push('music: a match should pick a track');
+  if (want('ready', true) !== 'menu' || want('over', false) !== 'menu') problems.push('music: menus and results should play the Cuud theme');
+  A.musicNext(); const song = want('pick', false);
+  if (song === 'menu') problems.push('music: a match should have its own song');
+  for (const s of ['ready', 'play', 'pointEnd', 'pick', 'shop', 'wait', 'play']) if (want(s, false) !== song) problems.push('music: the song changed mid-match at ' + s);
+  A.musicNext(); if (want('play', false) === song) problems.push('music: the next match should take the other song');
+  for (const k in A.MUSIC) delete A.musicTr[k];
   A.game.bg = false; A.game.state = 'pick';
   const pickLevel = A.musicLevel(); A.game.state = 'play'; const playLevel = A.musicLevel();
   if (!(pickLevel > 0 && pickLevel < playLevel)) problems.push(`music: picks should be quieter than play (${pickLevel} vs ${playLevel})`);
