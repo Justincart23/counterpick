@@ -1459,6 +1459,7 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
         <button type="button" data-sbact="show" data-hint="Which cards to show: all of them, or one kind.">Show <span class="ov"><i data-dir="-1" aria-hidden="true">‹</i><span class="val" id="sbShowV"></span><i data-dir="1" aria-hidden="true">›</i></span></button>
         <button type="button" data-sbact="arena" id="sbArena" data-hint="Where you fight. Click to see every arena, or ‹ › to flip through them.">Arena <span class="ov"><i data-dir="-1" aria-hidden="true">‹</i><span class="val" id="sbArenaV"></span><i data-dir="1" aria-hidden="true">›</i></span></button>
         <button type="button" data-sbact="cpu" id="sbCpu" data-hint="What the CPU does: fight back, only dodge, or stand still for target practice.">CPU <span class="ov"><i data-dir="-1" aria-hidden="true">‹</i><span class="val" id="sbCpuV"></span><i data-dir="1" aria-hidden="true">›</i></span></button>
+        <button type="button" data-sbact="foes" id="sbFoes" data-hint="How many CPUs you fight: one to three, teamed up against you. They share the CPU's cards.">Opponents <span class="ov"><i data-dir="-1" aria-hidden="true">‹</i><span class="val" id="sbFoesV"></span><i data-dir="1" aria-hidden="true">›</i></span></button>
         <button type="button" data-sbact="clear" id="sbClear" data-hint="Take every card off the side you're picking for.">Clear cards</button>
         <button type="button" data-sbact="back" id="sbBack" class="sb-backrow" data-hint="Leave the sandbox.">Back</button>
       </nav>
@@ -2584,7 +2585,7 @@ function spreadSpawns(n){const m=game.map;if(m._spread&&m._spread.n===n)return m
   const pts=[m.sp[0],m.sp[1]];
   while(pts.length<n){let best=m.sp[pts.length%2],bd=-1;for(const c of cand){const d=Math.min(...pts.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1])));if(d>bd){bd=d;best=c}}pts.push(best)}
   m._spread={n,pts};return pts}
-function spawnFor(p,k){const sp=game.map.sp;if(game.mode!=='survival')return game.ffa&&players.length>2?spreadSpawns(players.length)[k]||sp[k%2]:sp[k]||sp[k%2];const R=Math.max(BASE_R,p.r||0);   // a big fighter (Thick Skin, a boss) needs a bigger spot
+function spawnFor(p,k){const sp=game.map.sp;if(game.mode!=='survival'&&!(game.mode==='sandbox'&&players.length>2))return game.ffa&&players.length>2?spreadSpawns(players.length)[k]||sp[k%2]:sp[k]||sp[k%2];const R=Math.max(BASE_R,p.r||0);   // a big fighter (Thick Skin, a boss) needs a bigger spot
   // a good spot: the body fits, and there's fixed floor (nothing that swings, falls or breaks) close under the whole body
   const fixed=solids.filter(r=>!r.bound&&!r.swing&&!r.ride&&!r.rig&&r.kind!==3&&r.kind!==4&&r.kind!==5),under=(x,y)=>fixed.some(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);
   // ...and out of a wrecking ball's swing (it would bowl the fighter over before they land)
@@ -2634,8 +2635,9 @@ function startMatch(mode){if(mode!=='demo')portalSay('gameplayStart',{mode});
   cv.style.cursor=!game.bg&&players.some(p=>p.ctrl==='mouse')?'none':'default';
   $('#menu').hidden=!game.bg;$('#end').hidden=true;$('#pause').hidden=true;$('#pick').hidden=true;$('#sandbox').hidden=true;$('#bCards').hidden=mode!=='sandbox';
   if(mode==='online-guest'){if(game.coop)players.forEach(p=>p.team=0);game.state='wait';game.mapIdx=-1;cv.focus();return}   // the guest draws the host's match; it never simulates
+  if(mode==='sandbox')sbRoster();
   newPoint(true);
-  if(mode==='sandbox'){players.forEach((p,k)=>{p.cards=sandbox.decks[k].slice();recompute(p);resetPlayer(p,game.map.sp[k])});game.state='ready';game.stT=1.1;cv.focus();
+  if(mode==='sandbox'){players.forEach((p,k)=>{p.cards=sandbox.decks[k?1:0].slice();recompute(p);resetPlayer(p,spawnFor(p,k))});game.state='ready';game.stT=1.1;cv.focus();
     if(!sandbox.seen){sandbox.seen=true;openSandbox()}return}
   if(mode==='survival'){game.bossOrder=[0,1,2,3,4].sort(()=>Math.random()-.5);
     for(const p of game.coop||game.bsSurv?players:[players[0]])Object.assign(p,{team:0,xp:0,lvl:1,ups:[],char:null,scrap:0,starter:null,offers:[],downs:0,downT:0});
@@ -3070,16 +3072,20 @@ function drawCosPreview(g,k,id){const W2=220,H2=164;g.clearRect(0,0,W2,H2);g.sav
   g.restore()}
 
 /* ---------- sandbox: give yourself or the CPU any cards and try them out. No drafts and no score to reach ---------- */
-const sandbox={decks:[[],[]],tab:0,cpu:'fight',arena:-1,filter:'all',seen:false};
+const sandbox={decks:[[],[]],tab:0,cpu:'fight',foes:1,arena:-1,filter:'all',seen:false};
 const SB_CPU={fight:'Fights back',dodge:'Only dodges',still:'Stands still'},SB_MAX=9,SB_SHOW={all:'All cards',gun:'Guns',shot:'Bullets',guard:'Blocks',body:'Body'};
 const cyc=(list,cur,d)=>list[(list.indexOf(cur)+d+list.length)%list.length];
 const sbOpen=()=>!$('#sandbox').hidden;
+// one to three CPUs, all on one side against you (they can't hurt each other); they share the CPU's cards
+function sbRoster(){const n=sandbox.foes+1;players=players.slice(0,n);
+  while(players.length<n){const k=players.length,p=makePlayer(k,'cpu',BOTN[k-1],1);if(k>1){const c=BS_COL()[k];p.color=c[0];p.glow=c[1]}p.cos={};recompute(p);players.push(p)}
+  players.forEach((p,k)=>{if(k){p.team=1;p.name=n>2?BOTN[k-1]:'CPU'}})}
 function openSandbox(){if(game.mode!=='sandbox')return;game.paused=true;keys.clear();mouse.down=false;$('#pause').hidden=true;$('#sandbox').hidden=false;cv.style.cursor='default';
   sandbox.mapsOpen=false;renderSandbox(true);renderSbMaps();{const bk=$('#sbBack');if(bk)bk.textContent=sandbox.played?'Main menu':'Back'}const b=$('#sbGo');if(b)b.textContent=touch.on?'Play':'Play · Tab';b&&b.focus({preventScroll:true})}
 function closeSandbox(){if(!sbOpen())return;sandbox.played=true;$('#sandbox').hidden=true;applySandbox();game.paused=false;cv.style.cursor='none';cv.focus()}
 // new loadouts take effect on a fresh point, so health, ammo and block charges start from the new stats
-function applySandbox(){players.forEach((p,k)=>{p.cards=sandbox.decks[k].slice();recompute(p)});const c=players[1];c.ctrl=sandbox.cpu==='still'?'idle':'cpu';
-  Object.assign(c.input,{move:0,fire:false,jumpH:false,jumpP:false,blockP:false,down:false});newPoint()}
+function applySandbox(){sbRoster();players.forEach((p,k)=>{p.cards=sandbox.decks[k?1:0].slice();recompute(p);if(k){p.ctrl=sandbox.cpu==='still'?'idle':'cpu';
+    Object.assign(p.input,{move:0,fire:false,jumpH:false,jumpP:false,blockP:false,down:false})}});bullets=[];beams=[];newPoint()}
 const sbCount=(k,c)=>sandbox.decks[k].reduce((n,x)=>n+(x===c),0);
 function sbAdd(c){const k=sandbox.tab,n=sbCount(k,c);
   if(n>=(c.u?1:SB_MAX)){setSbInfo(c,c.u?`Only one copy of <b>${c.n}</b> does anything.`:`That's the most copies of <b>${c.n}</b>.`);sfx('empty',true);return}
@@ -3094,7 +3100,7 @@ function renderSandbox(full){const k=sandbox.tab,col=players[k]?players[k].color
   root.querySelectorAll('[data-sbf]').forEach(b=>b.classList.toggle('on',b.dataset.sbf===sandbox.filter));
   const deck=$('#sbDeck'),groups=[];for(const c of sandbox.decks[k]){const g=groups.find(x=>x.c===c);if(g)g.n++;else groups.push({c,n:1})}
   deck.innerHTML=groups.length?groups.map(g=>`<button type="button" data-sbchip="${g.c.id}" title="Take one off">${g.c.n}${g.n>1?' ×'+g.n:''} ✕</button>`).join('')
-    :`<span class="empty">${k?'The CPU':'You'} ${k?'has':'have'} no cards yet: plain gun, plain body.</span>`;
+    :`<span class="empty">${k?(sandbox.foes>1?'The CPUs':'The CPU'):'You'} ${k&&sandbox.foes<2?'has':'have'} no cards yet: plain gun, plain body.</span>`;
   const grid=$('#sbGrid');
   if(full||!grid.children.length){grid.innerHTML='';
     for(const c of CARDS){if(sandbox.filter!=='all'&&c.k!==sandbox.filter)continue;const b=document.createElement('button');b.type='button';b.className='sb-card r'+c.r;b.dataset.sbcard=c.id;
@@ -3103,7 +3109,7 @@ function renderSandbox(full){const k=sandbox.tab,col=players[k]?players[k].color
       const g=b.querySelector('canvas').getContext('2d');if(g)drawIcon(g,c.n,48,48,56,'#ffffff',4);   // the icon shows until (or unless) the card's painting loads
       const im=b.querySelector('img');if(im){im.onerror=()=>im.remove();im.src=`cards/${cardSlug(c.n)}.webp`}grid.appendChild(b)}}
   for(const b of grid.children){const c=CARDS.find(x=>x.id==b.dataset.sbcard),n=c?sbCount(k,c):0,ct=b.querySelector('.ct');b.classList.toggle('has',n>0);if(ct){ct.hidden=!n;ct.textContent='×'+n}}
-  const sv=(id,t)=>{const e=$(id);if(e)e.textContent=t};sv('#sbWhoV',k?'CPU':'You');{const w=$('#sbWhoV');if(w)w.style.color=col}sv('#sbShowV',SB_SHOW[sandbox.filter]||'All cards');
+  const sv=(id,t)=>{const e=$(id);if(e)e.textContent=t};sv('#sbWhoV',k?(sandbox.foes>1?'CPUs':'CPU'):'You');sv('#sbFoesV',String(sandbox.foes));{const w=$('#sbWhoV');if(w)w.style.color=col}sv('#sbShowV',SB_SHOW[sandbox.filter]||'All cards');
   sv('#sbCpuV',SB_CPU[sandbox.cpu]);sv('#sbArenaV',sandbox.arena<0?'Random':MAPS[sandbox.arena].label||MAPS[sandbox.arena].name)}
 /* the sandbox's arena picker: a strip of map pictures (Random first); pick one and it's the arena from the next point */
 function drawMapThumb(cvs,m){const g=cvs.getContext&&cvs.getContext('2d');if(!g)return;const cw=cvs.width,ch=cvs.height;g.clearRect(0,0,cw,ch);
@@ -3128,6 +3134,7 @@ function drawMapThumb(cvs,m){const g=cvs.getContext&&cvs.getContext('2d');if(!g)
 function sbCycle(a,d,arrow){
   if(a==='who'){const was=sandbox.mapsOpen;sandbox.tab=sandbox.tab?0:1;sandbox.mapsOpen=false;sfx('tick',true);renderSandbox(was);renderSbMaps();return true}
   if(a==='show'){sandbox.filter=cyc(Object.keys(SB_SHOW),sandbox.filter,d);sandbox.mapsOpen=false;sfx('tick',true);renderSandbox(true);renderSbMaps();return true}
+  if(a==='foes'){sandbox.foes=cyc([1,2,3],sandbox.foes,d);sfx('tick',true);renderSandbox();return true}
   if(a==='cpu'){sandbox.cpu=cyc(Object.keys(SB_CPU),sandbox.cpu,d);sfx('tick',true);renderSandbox();return true}
   if(a==='arena'&&arrow){sandbox.arena=cyc([-1,...arenaPool()],sandbox.arena,d);sfx('tick',true);renderSandbox();renderSbMaps();setSbArenaInfo();return true}
   return false}
@@ -4456,7 +4463,7 @@ function die(p){if(!p.alive||pointDecided()&&!survOn())return;p.alive=false;burs
   if(game.mode==='survival'){if(p.team===0&&heroes().length>1&&(game.state==='play'||game.state==='ready')){p.downT=DOWN_T[Math.min(2,p.downs||0)];p.downMax=p.downT;p.downs=(p.downs||0)+1;p.reviveT=0;p.downX=p.x;p.downY=p.y}
     if(game.state==='play'||game.state==='ready'){const side=p.team===1?enemies():heroes();
     if(!side.some(q=>q.alive)&&!(p.team===1&&game.waveQ&&game.waveQ.length)){game.state='pointEnd';game.endT=POINT_END;game.slowT=.7;game.lastWinner=p.team===1?0:1}}return}
-  if(game.party){   // a party: the point ends when one side is left standing; lastWinner is that side (a team; in a free-for-all, a fighter)
+  if(game.party||game.mode==='sandbox'){   // a party (or the sandbox, you against its CPUs): the point ends when one side is left standing; lastWinner is that side (a team; in a free-for-all, a fighter)
     const sides=[...new Set(players.filter(q=>q.alive).map(q=>q.team))];
     if((game.state==='play'||game.state==='ready')&&sides.length<=1){game.state='pointEnd';game.endT=POINT_END;game.slowT=.7;game.lastWinner=sides.length?sides[0]:p.team}return}
   if(game.state==='play'||game.state==='ready'){game.state='pointEnd';game.endT=POINT_END;game.slowT=.7;game.lastWinner=other(p).id}}
@@ -4974,7 +4981,7 @@ function climbGoal(p){const feet=p.y+p.r;let best=null,bs=-1e9;
 const FIXED=1/120;
 function step(h){
   for(const p of players){if(p.ctrl==='cpu')cpuInput(p,h);else humanInput(p);if(p.boss)bossTick(p,h)}
-  if(game.mode==='sandbox'&&sandbox.cpu==='dodge')players[1].input.fire=false;
+  if(game.mode==='sandbox'&&sandbox.cpu==='dodge')for(const p of players)if(p.id)p.input.fire=false;
   if(game.state==='ready'){for(const p of players){const i=p.input;i.move=0;i.fire=false;i.hold=false;i.shoot=false;i.blockP=false;i.jumpP=false}}
   updateSwings(h);updateRides(h);updateRigs(h);for(const p of players){updatePlayer(p,h);if(p.boss)bossPost(p)}separate();
   dropTick(h);strikeTick(h);if(game.mode==='survival'){downTick(h);waveTick(h)}
@@ -5309,8 +5316,8 @@ function drawHUD(){ctx.save();ctx.textBaseline='middle';
   if(survOn()){drawSurvHud();ctx.restore();ctx.save();ctx.textBaseline='middle'}
   const sb=game.mode==='sandbox'||survOn();
   if(game.mode==='sandbox'){ctx.textAlign='left';ctx.font='22px "Lilita One", sans-serif';ctx.fillStyle=C.text;ctx.fillText('SANDBOX',20,26);
-    ctx.font='700 13px "JetBrains Mono", monospace';ctx.fillStyle='rgba(241,236,247,.7)';ctx.fillText(`${players[0].name} ${game.wins[0]} – ${game.wins[1]} CPU · Tab: change cards`,20,50)}
-  for(const p of players){if(survOn()&&p.team!==0)continue;const y=24+p.id*24;
+    ctx.font='700 13px "JetBrains Mono", monospace';ctx.fillStyle='rgba(241,236,247,.7)';ctx.fillText(`${players[0].name} ${game.wins[0]} – ${game.wins[1]} ${players.length>2?'CPUs':'CPU'} · Tab: change cards`,20,50)}
+  for(const p of players){if(survOn()&&p.team!==0||game.mode==='sandbox'&&p.id>1)continue;const y=24+p.id*24;
     const si=game.party?p.team:p.id,pips=!sb&&!(game.party&&!game.ffa&&p.id>1);
     if(pips)for(let i=0;i<tot;i++){const x=26+i*22;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,i<game.wins[si]?8:2.5,0,TAU);ctx.fill()}
     if(pips)for(let i=0;i<2;i++){const x=26+tot*22+10+i*16;ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.stroke();if(i<game.points[si]){ctx.fillStyle=p.color;ctx.fill()}}
@@ -5652,7 +5659,7 @@ const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);i
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-02-music';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-02-sandbox3';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,

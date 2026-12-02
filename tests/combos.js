@@ -222,6 +222,21 @@ const card = (A, n) => A.CARDS.find((c) => c.n === n);
     check(A.players[1].ctrl === 'idle' && A.game.map.name === 'Divider' && A.players[1].cards.length === 0, 'changing the sandbox setup should take effect on the next point');
     for (let i = 0; i < 400; i++) step(); 
     check(!A.bullets.some((b) => b.owner === A.players[1]), 'a CPU set to stand still should never shoot');
+    // up to three CPUs, one side against you: apart at the start, sharing the CPU's cards, and the point needs all of them down
+    S.cpu = 'fight'; S.arena = -1; S.foes = 3; S.decks = [[], [card(A, 'Thick Skin')]]; A.applySandbox();
+    const L = A.players;
+    check(L.length === 4 && L.slice(1).every((p) => p.team === 1 && p.cards.length === 1 && p.ctrl === 'cpu'), `sandbox should field three CPUs on one side (${L.length})`);
+    check(L.every((p, i) => L.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.y - q.y) > 60)), 'sandbox fighters should start apart');
+    const mine = A.game.wins[0]; A.game.state = 'play'; A.die(L[1]); A.die(L[2]);
+    check(A.game.state === 'play', 'one CPU left standing keeps the point going');
+    A.die(L[3]); step(200); check(A.game.wins[0] === mine + 1 && A.game.state !== 'pick', `downing every CPU should win the point (${A.game.wins})`);
+    const theirs = A.game.wins[1]; A.game.state = 'play'; A.die(A.players[0]); step(200); check(A.game.wins[1] === theirs + 1, `losing should tally for the CPUs (${A.game.wins})`);
+    for (let i = 0; i < 1200; i++) step();
+    { let near = [], n = 0; S.foes = 3; for (const i of A.arenaPool()) { S.arena = i; A.applySandbox(); n++; const [me, ...cpu] = A.players; const d = Math.min(...cpu.map((c) => Math.hypot(c.x - me.x, c.y - me.y))); if (!(d >= 200)) near.push(`${A.game.map.name} ${Math.round(d)}`) }
+      check(n > 20 && !near.length, `no sandbox CPU should start next to you (${near.join(', ')})`); S.arena = -1 }
+    S.foes = 1; A.applySandbox(); check(A.players.length === 2 && A.players[1].name === 'CPU', 'going back to one CPU');
+    A.startMatch('sandbox'); flushTimers(); S.foes = 2; A.startMatch('sandbox'); flushTimers(); check(A.players.length === 3, 'a new sandbox keeps the CPU count');
+    S.foes = 1;
     S.cpu = 'fight'; S.arena = -1; S.decks = [[], []];
   }
 
