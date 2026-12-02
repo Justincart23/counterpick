@@ -42,16 +42,19 @@ class MockAudioContext {
     A.sfx(k);
     if (started === before) silent.push(k);
   }
-  // the music loop schedules notes on its own timer: run it for 8 bars and make sure it plays and stays valid
-  const beforeMusic = started;
-  for (let i = 0; i < 200; i++) { MockAudioContext.now += 0.1; advance(100) }
-  const musicNotes = started - beforeMusic;
-  if (musicNotes < 50) silent.push('music');
-  // drum fills (snare rolls, hi-hat stutters) come now and then: run four minutes and count them (never two within three phrases)
-  for (let i = 0; i < 2400; i++) { MockAudioContext.now += 0.1; advance(100) }
-  const fills = A.musicFills, phrases = Math.floor(240 / (60 / 126 * 16)), back2back = fills.some((p, i) => i && p - fills[i - 1] < 3);
-  if (fills.length < 3 || fills.length > phrases / 3 || back2back) problems.push(`drum fills: ${fills.length} in ${phrases} phrases (${fills.join(',')})`);
-  console.log(JSON.stringify({ effects: keys.length, musicNotes, fills: A.musicFills.length, silent, invalidParams: problems.length }));
+  // the music is three tracks (music/*.mp3) crossfaded by what is happening: every file must exist, and the choice must follow the game
+  const files = Object.values(A.MUSIC_FILES);
+  for (const f of files) if (!fs.existsSync(require('path').join(__dirname, '..', f))) silent.push('music file ' + f);
+  const want = (state, bg) => { A.game.state = state; A.game.bg = bg; return A.musicWant() };
+  if (want('ready', true) !== 'menu' || want('pick', false) !== 'menu' || want('shop', false) !== 'menu' || want('over', false) !== 'menu') problems.push('music: menus, picks and results should play the Cuud theme');
+  if (want('play', false) !== 'menu' && want('play', false) !== 'play' && want('play', false) !== 'hot') problems.push('music: a match should pick a track');
+  A.game.bg = false; A.game.state = 'pick';
+  const pickLevel = A.musicLevel(); A.game.state = 'play'; const playLevel = A.musicLevel();
+  if (!(pickLevel > 0 && pickLevel < playLevel)) problems.push(`music: picks should be quieter than play (${pickLevel} vs ${playLevel})`);
+  A.settings.music = false; if (A.musicLevel() !== 0) problems.push('music: off should be silent'); A.settings.music = true;
+  for (let i = 0; i < 20; i++) { MockAudioContext.now += 0.1; advance(100) }   // the tick runs (no tracks decode in the mock) without errors
+  const musicNotes = files.length, fills = [];
+  console.log(JSON.stringify({ effects: keys.length, tracks: musicNotes, silent, invalidParams: problems.length }));
   if (problems.length) console.error(problems.slice(0, 10).join('\n'));
   process.exit(silent.length || problems.length ? 1 : 0);
 })();

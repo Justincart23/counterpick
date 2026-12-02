@@ -5,3 +5,7 @@ node_modules/
 .env*
 dist/
 .claude/worktrees/
+
+# promo files and original music masters: kept in the project folder, not deployed
+trailers/
+music/source/
