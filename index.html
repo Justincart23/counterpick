@@ -2436,11 +2436,11 @@ function noise(t0,dur,peak,type,f0,f1=f0,q=1,dest=master){const sr=actx.createBu
   g.gain.exponentialRampToValueAtTime(.0001,t0+dur);sr.connect(f).connect(g).connect(dest);sr.start(t0,Math.random()*.25);sr.stop(t0+dur+.03)}
 
 /* ---------- music: three songs (music/*.mp3, levelled to -18 LUFS and looped on the beat by scripts/music-loops.py). The Cuud theme plays in
-   the menus, lobbies and results. A match takes one of the other two songs and keeps it from start to finish, through every card pick,
-   round and shop; the next match takes the other one. Card screens only turn it down. The song changes only when a match starts or ends ---------- */
+   the menus, lobbies and results. A match picks one of the other two songs at random and keeps it from start to finish, through every card pick,
+   round and shop; a new match or rematch picks again, so it may repeat. Card screens only turn it down. The song changes only when a match starts or ends ---------- */
 const MUSIC={menu:{f:'music/cuud-theme.mp3',a:13.458,b:73.04421},a:{f:'music/game-theme.mp3',a:3.08,b:47.08},b:{f:'music/cuud-intense.mp3',a:20.024,b:60.024}},MUSIC_GAIN=.38,MUSIC_PICK=.5;
 const musicTr={};let musicTimer=0,musicSong='';
-function musicNext(){musicSong=musicSong?(musicSong==='a'?'b':'a'):Date.now()%2?'a':'b'}   /* not Math.random: that would shift every seeded test */
+function musicNext(){const r=new Uint8Array(1);try{crypto.getRandomValues(r)}catch(e){r[0]=Date.now()}musicSong=r[0]&1?'a':'b'}   /* a fresh coin toss each match; not Math.random, which would shift every seeded test */
 function musicWant(){if(game.bg||game.state==='over'||game.state==='idle')return'menu';if(!musicSong)musicNext();
   if(!musicTr[musicSong]){const o=musicSong==='a'?'b':'a';if(!musicTr[o])return'menu';musicSong=o}return musicSong}
 function musicLevel(){return(!muted&&settings.music)?(game.state==='pick'||game.state==='shop'?MUSIC_PICK:1)*MUSIC_GAIN:0}
@@ -5670,7 +5670,7 @@ const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);i
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-02-music2';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-02-music3';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,

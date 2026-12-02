@@ -51,7 +51,8 @@ class MockAudioContext {
   A.musicNext(); const song = want('pick', false);
   if (song === 'menu') problems.push('music: a match should have its own song');
   for (const s of ['ready', 'play', 'pointEnd', 'pick', 'shop', 'wait', 'play']) if (want(s, false) !== song) problems.push('music: the song changed mid-match at ' + s);
-  A.musicNext(); if (want('play', false) === song) problems.push('music: the next match should take the other song');
+  const run = []; for (let i = 0; i < 200; i++) { A.musicNext(); run.push(want('play', false)) }
+  if (!run.includes('a') || !run.includes('b') || !run.some((s, i) => i && s === run[i - 1])) problems.push('music: each match should pick a song at random');
   for (const k in A.MUSIC) delete A.musicTr[k];
   A.game.bg = false; A.game.state = 'pick';
   const pickLevel = A.musicLevel(); A.game.state = 'play'; const playLevel = A.musicLevel();
