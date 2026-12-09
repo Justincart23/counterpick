@@ -2620,10 +2620,17 @@ function spreadSpawns(n){const m=game.map;if(m._spread&&m._spread.n===n)return m
   const fixed=m.rects.map(([x,y,w,h,k])=>({x,y,w,h,kind:k||0,oneway:isOneway(h,k)})),cand=[...m.sp.slice(2)];
   for(const r of fixed){if(r.kind||r.w<120||r.y<200)continue;const c=[r.x+r.w/2,r.y-40];
     if(!fixed.some(o=>o!==r&&!o.oneway&&boxHit(c[0],c[1]-10,BASE_R+8,BASE_R+16,o))&&!(m.crates||[]).some(([x,y,z])=>boxHit(c[0],c[1]-10,BASE_R+8,BASE_R+16,{x,y,w:z,h:z})))cand.push(c)}
+  if(m.climb){const y=m.sp[0][1],xs=n>=4?[160,560,1360,1760]:[160,960,1760];m._spread={n,pts:xs.slice(0,Math.max(n,2)).map(x=>[x,y])};return m._spread.pts}   // a climb arena (the lava rises, you go up): everyone starts together on the floor, never up the tower
   const pts=[m.sp[0],m.sp[1]];
   while(pts.length<n){let best=m.sp[pts.length%2],bd=-1;for(const c of cand){const d=Math.min(...pts.map(q=>Math.hypot(q[0]-c[0],q[1]-c[1])));if(d>bd){bd=d;best=c}}pts.push(best)}
   m._spread={n,pts};return pts}
-function spawnFor(p,k){const sp=game.map.sp;if(game.mode!=='survival'&&!(game.mode==='sandbox'&&players.length>2))return game.ffa&&players.length>2?spreadSpawns(players.length)[k]||sp[k%2]:sp[k]||sp[k%2];const R=Math.max(BASE_R,p.r||0);   // a big fighter (Thick Skin, a boss) needs a bigger spot
+/* a free-for-all shuffles who starts where, fresh every point (so nobody is always the one up high or in the corner). The host decides; guests and
+   the Big Screen follow its snapshots. It has its own random stream so seeded tests don't shift */
+let spawnSeed=987654321;const spawnR=()=>(spawnSeed=(spawnSeed*1664525+1013904223)>>>0)/4294967296;
+function shuffledSpawn(k){const n=players.length,pts=spreadSpawns(n);let sh=game.spawnPerm;
+  if(!sh||sh.n!==n||sh.m!==game.map){const a=pts.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(spawnR()*(i+1));[a[i],a[j]]=[a[j],a[i]]}sh=game.spawnPerm={n,m:game.map,a}}
+  return pts[sh.a[k]]||pts[k]||game.map.sp[k%2]}
+function spawnFor(p,k){const sp=game.map.sp;if(game.mode!=='survival'&&!(game.mode==='sandbox'&&players.length>2))return game.ffa&&players.length>2?shuffledSpawn(k):sp[k]||sp[k%2];const R=Math.max(BASE_R,p.r||0);   // a big fighter (Thick Skin, a boss) needs a bigger spot
   // a good spot: the body fits, and there's fixed floor (nothing that swings, falls or breaks) close under the whole body
   const fixed=solids.filter(r=>!r.bound&&!r.swing&&!r.ride&&!r.rig&&r.kind!==3&&r.kind!==4&&r.kind!==5),under=(x,y)=>fixed.some(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);
   // ...and out of a wrecking ball's swing (it would bowl the fighter over before they land)
@@ -2714,7 +2721,7 @@ function newPoint(fresh){
   else{const hist=game.mapHist||(game.mapHist=[]),all=arenaPool(),fresh=all.filter(k=>k!==game.mapIdx&&!hist.includes(k)),pool0=fresh.length?fresh:all.filter(k=>k!==game.mapIdx),cl=pool0.filter(k=>MAPS[k].climb),
     wantClimb=cl.length&&!hist.slice(-4).some(k=>MAPS[k].climb)&&Math.random()<.2,pool=wantClimb?cl:pool0.filter(k=>!MAPS[k].climb);   /* no arena twice within the last dozen rounds, and a climb arena at most once in five */
     i=pool.length?pick(pool):all[0];hist.push(i);if(hist.length>12)hist.shift()}   // every mode, own screens and Big Screen: the one arena library
-  loadMap(i);drops=[];
+  loadMap(i);drops=[];game.spawnPerm=null;
   players.forEach((p,k)=>{if(p.tempCards&&p.tempCards.length){p.tempCards=[];recompute(p)}p.buffOver=p.buffRapid=0;resetPlayer(p,spawnFor(p,k));if(p.left){p.alive=false;p.x=-9999}});
   const finalRound=!game.bg&&game.target<99&&Math.max(...game.wins)===game.target-1;
   if(game.screen){if(!game.bsSurv)game.twist=typeof settings.bsTwist==='string'&&portal.plus?TWISTS.find(t=>t.id===settings.bsTwist)||null:settings.bsTwist===true&&Math.random()<.4?pick(TWISTS):null;for(const p of players)p.findT=p.ctrl==='pad'?1.5:0}   // every point starts by showing each phone where its fighter is
@@ -4495,7 +4502,7 @@ function damage(p,amt,src){if(!p.alive||amt<=0||pointDecided()||p.graceT>0)retur
   amt*=otMult();if(p.stunT>0)amt*=1.5;if(twistOn('glass'))amt*=1.5;const had=Math.max(0,p.hp);p.hp-=amt;p.hurtT=.12;if(src&&src!==p)p.comboT=0;
   if(game.mode==='survival'&&foes(src,p)&&p.team===1)survXp(src,Math.min(amt,had),p.hp<=0&&!(p.revives>0));   // overkill earns nothing
   if(src&&src!==p&&src.alive&&src.s.lifesteal)src.hp=Math.min(src.s.maxHp,src.hp+amt*src.s.lifesteal);
-  if(p.hp<=0){if(p.revives>0){p.revives--;p.hp=p.s.maxHp*.35;ring(p.x,p.y,C.hot,120);burst(p.x,p.y,C.hot,24,500,6,.7,0,true);sfx('block')}else die(p)}}
+  if(p.hp<=0){if(p.revives>0){p.revives--;p.hp=p.s.maxHp*.35;ring(p.x,p.y,C.hot,120);burst(p.x,p.y,C.hot,24,500,6,.7,0,true);sfx('block')}else{cpuChirp(src,p,'kill');die(p)}}else cpuChirp(src,p,'hit')}
 function die(p){if(!p.alive||pointDecided()&&!survOn())return;p.alive=false;burst(p.x,p.y,p.color,40,900,10,1.1);burst(p.x,p.y,p.glow,24,700,5,.8,0,true);splat(p.x,p.y,p.color,36,90,14);
   addShake(22);sfx('die');if(!RM)game.flash=.14;fxRec('F',[]);
   if(game.mode==='survival'){if(p.team===0&&heroes().length>1&&(game.state==='play'||game.state==='ready')){p.downT=DOWN_T[Math.min(2,p.downs||0)];p.downMax=p.downT;p.downs=(p.downs||0)+1;p.reviveT=0;p.downX=p.x;p.downY=p.y}
@@ -6507,6 +6514,18 @@ const emoLive=()=>!game.bg&&game.mode!=='demo'&&['play','ready','pointEnd'].incl
 const emoAge=p=>p.emo?(performance.now()-p.emo.at)/EMO_T:1;
 function emoteShow(id,i){const p=players.find(q=>q.id===id);if(!p||!EMOTES[i]||game.bg)return;p.emo={i,at:performance.now()};sfx('emo'+i,false,true)}
 function emote(p,i){i|=0;if(!p||!EMOTES[i]||!emoLive()||p.left)return false;const now=performance.now();if(now-(p.emoAt??-1e9)<EMO_CD)return false;p.emoAt=now;fxRec('em',[p.id,i]);emoteShow(p.id,i);return true}
+/* CPUs chirp: now and then a CPU rubs it in (it hit or knocked out a person) or sulks (a person knocked it out). Only the machine that
+   runs the match decides, it reuses the emote cooldown, and it has its own little random stream so seeded tests don't shift */
+let chirpSeed=12345;const chirpR=()=>(chirpSeed=(chirpSeed*1664525+1013904223)>>>0)/4294967296;
+function cpuChirp(src,p,kind){if(!src||src===p||game.mode==='online-guest'||!emoLive())return;
+  const cpuSrc=src.ctrl==='cpu',cpuVic=p.ctrl==='cpu';if(cpuSrc===(p.ctrl==='cpu')||!(cpuSrc||cpuVic))return;   // one side a CPU, the other a person
+  const bot=cpuSrc?src:p,now=performance.now();if(now-(bot.chirpAt??-1e9)<(kind==='hit'?9000:2600))return;
+  const pick=a=>a[Math.floor(chirpR()*a.length)];let i;
+  if(cpuSrc&&kind==='kill'){if(chirpR()>.7)return;i=pick([0,2,4,5,1])}   // bow down, bye bye, laugh...
+  else if(cpuSrc){if(chirpR()>.05)return;i=pick([1,0])}                  // a rare smirk after a hit
+  else if(kind==='kill'){if(chirpR()>.6)return;i=pick([3,3,5])}          // beaten by a person: cry about it
+  else return;
+  bot.chirpAt=now;setTimeout(()=>{if(game.mode!=='online-guest')emote(bot,i)},350+chirpR()*550)}
 // this screen's own player asking (a key, the tray, or a phone paired to this computer)
 function myEmote(i){if(game.mode==='online-guest'){if(!emoLive())return;const now=performance.now();if(now-(net.emoAt??-1e9)<EMO_CD)return;net.emoAt=now;netSend({t:'emote',i:i|0});return}emote(players.find(p=>p.ctrl==='mouse'),i)}
 function emoPose(p){const k=emoAge(p);if(k>=1||RM)return;const i=p.emo.i,t=k*EMO_T/1000,R=p.r;

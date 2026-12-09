@@ -35,6 +35,16 @@ const fail = [], DT = 1 / 120;
     const hs = Array.from({ length: nh }, (_, k) => { const p = A.makePlayer(k, 'idle', 'Hero' + k, 0); Object.assign(p, { team: 0, xp: 0, lvl: 1, ups: [], cards: [], scrap: 0 }); A.recompute(p); return p });
     A.setPlayers(hs); A.survRound(r); flushTimers();
     check(`survival ${nh} hero${nh > 1 ? 'es' : ''} round ${r} (${G.map.name}, ${G.rkind})`, A.players.slice()) }
-  const res = { arenas: A.MAPS.length, fightersPlaced: checked, failures: fail.length };
+  // a free-for-all shuffles who starts where, point to point; and on a climb arena (rising lava) everyone starts on the floor
+  let shuffled = 0, shuffleCases = 0;
+  for (let mi = 0; mi < A.MAPS.length; mi++) { const M = A.MAPS[mi]; if (!M.party) continue;
+    for (const n of [3, 4]) { const seen = new Set(); A.game.mode = 'cpu'; A.game.party = true; A.game.ffa = true; A.loadMap(mi);
+      const ps = Array.from({ length: n }, (_, k) => { const p = A.makePlayer(k, 'idle', 'F' + k, k); A.recompute(p); return p }); A.setPlayers(ps);
+      for (let pt = 0; pt < 12; pt++) { A.game.spawnPerm = null; ps.forEach((p, k) => A.resetPlayer(p, A.spawnFor(p, k))); seen.add(ps.map((p) => p.x | 0).join());
+        const spots = ps.map((p) => p.x + ',' + p.y); if (new Set(spots).size !== n) fail.push(`${M.name} ${n}-player shuffle: two fighters share a spot`);
+        if (M.climb) for (const p of ps) if (p.y < M.h - 300) fail.push(`${M.name} ${n}-player climb: ${p.name} starts up the tower at y ${p.y | 0}`) }
+      shuffleCases++; if (seen.size > 1) shuffled++; else fail.push(`${M.name} ${n}-player free-for-all: spawns never shuffle`) }
+    A.game.ffa = false }
+  const res = { arenas: A.MAPS.length, fightersPlaced: checked, shuffleCases, shuffled, failures: fail.length };
   console.log(JSON.stringify(res)); if (fail.length) console.error([...new Set(fail)].slice(0, 40).map((f) => '  - ' + f).join('\n'));
   process.exit(fail.length ? 1 : 0) })();
