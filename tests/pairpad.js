@@ -64,6 +64,13 @@ const fail = [], check = (ok, msg) => { if (!ok) fail.push(msg) }, DT = 1 / 60;
   check(P.ctl.view === 'live', `the phone shows the live controls (${P.ctl.view})`);
   const x0 = me().x; P.ctl.mx = 1; frame(40); P.ctl.mx = 0;
   check(me().x > x0 + 40, `the phone moves the fighter on the computer (${Math.round(x0)} → ${Math.round(me().x)})`);
+  // emotes from the paired phone: it lands on your fighter, spam is ignored, and a knocked-out fighter can still brag
+  P.netSend({ t: 'emote', i: 2 }); frame(10);
+  check(me().emo && me().emo.i === 2, 'an emote from the phone shows on the computer');
+  P.netSend({ t: 'emote', i: 0 }); frame(10);
+  check(me().emo.i === 2, 'a second emote inside the cooldown is ignored');
+  frame(170); { const p = me(), was = p.alive; p.alive = false; P.netSend({ t: 'emote', i: 5 }); frame(8); check(p.emo.i === 5, 'a knocked-out fighter can still emote'); p.alive = was }
+  P.netSend({ t: 'emote', i: 99 }); frame(10); check(me().emo.i === 5, 'a nonsense emote is ignored');
   // aim: the phone's angle is the gun's angle, steady while the fighter runs, whatever a resting mouse pointer is doing; with
   // the phone put down the gun follows the rival (never swinging to the pointer); moving the real mouse takes the aim back
   { const ang = (x) => Math.atan2(Math.sin(x), Math.cos(x)), near = (a, b, t) => Math.abs(ang(a - b)) < t;
@@ -87,6 +94,10 @@ const fail = [], check = (ok, msg) => { if (!ok) fail.push(msg) }, DT = 1 / 60;
   const gh = () => H.players.find((p) => p.ctrl === 'net'), hx0 = gh().x;
   P.ctl.mx = gh().x < 960 ? 1 : -1; const dir = P.ctl.mx; frame(30); frame(30); P.ctl.mx = 0;
   check((gh().x - hx0) * dir > 40, `on the host, the guest's fighter moves from the guest's phone (${Math.round(hx0)} → ${Math.round(gh().x)})`);
+  // online: the guest's emote is decided by the host and shows on both screens
+  frame(170); P.netSend({ t: 'emote', i: 3 }); frame(30);
+  check(gh().emo && gh().emo.i === 3, 'the host shows the guest emote');
+  check(G.players[G.net.me].emo && G.players[G.net.me].emo.i === 3, 'and the guest sees it too');
   // a phone that dropped and comes back takes its place at once, instead of being turned away as 'full' until the dead link times out
   all.splice(all.indexOf(P), 1); frame(240);
   all.push(Q); Q.joinGame(G.cpad.code); frame(90);
