@@ -5203,7 +5203,7 @@ function noodle(x0,y0,x1,y1,sag,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;c
 function drawPlayer(p){if(!p.alive)return;if(p.graceT>0&&Math.floor(performance.now()/90)%2)return;   // blinking while revive grace lasts
   const R=p.r,ax=Math.cos(p.aim),ay=Math.sin(p.aim),face=ax>=0?1:-1;ctx.save();ctx.translate(p.x,p.y);
   const lw=Math.max(4,R*.36),sk=skinOf(p.color);emoPose(p);const bold=standout(p);
-  if(bold){const g=ctx.createRadialGradient(0,0,R*.8,0,0,R*3);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.32,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R*3,0,TAU);ctx.fill();
+  if(bold){const hc=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#ffffff',g=ctx.createRadialGradient(0,0,R*.85,0,0,R*2.3);g.addColorStop(0,hc+'cc');g.addColorStop(.45,hc+'55');g.addColorStop(1,hc+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R*2.3,0,TAU);ctx.fill();   // the glow is the fighter's own colour
     // a size up, grown from the feet so it still stands on the floor (a look only: the hitbox is everyone's)
     ctx.translate(0,R*1.2);ctx.scale(1.18,1.18);ctx.translate(0,-R*1.2)}
   if(p.grounded){ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(0,R*1.2,R*.95,R*.17,0,0,TAU);ctx.fill()}
@@ -5700,7 +5700,7 @@ const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);i
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-08-clean';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-08-hue';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,
@@ -6528,7 +6528,7 @@ function drawEmotes(){for(const p of players){const k=emoAge(p);if(k>=1||!Number
   ctx.translate(bx,by);ctx.scale(pop,pop);ctx.lineWidth=4;ctx.fillStyle='#ffffff';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-bw/2,-bh/2,bw,bh,bh/2);else ctx.rect(-bw/2,-bh/2,bw,bh);ctx.fill();ctx.strokeStyle=p.color;ctx.stroke();
   ctx.beginPath();ctx.moveTo(-7,bh/2);ctx.lineTo(0,bh/2+10);ctx.lineTo(7,bh/2);ctx.fillStyle='#ffffff';ctx.fill();ctx.fillStyle='#16121c';ctx.fillText(txt,0,1);ctx.restore()}}
 /* never lose yourself: people look bolder than CPUs. Your fighter (on a Big Screen, every person's) is a size up, with a soft
-   white glow, and one caught inside a blast is drawn again on top of it. Nothing floats around it */
+   glow in its own colour, and one caught inside a blast is drawn again on top of it. Nothing floats around it */
 const mine=p=>game.mode==='online-guest'?p===players[net.me]:p.ctrl==='mouse'||p.ctrl==='p2';
 const standout=p=>!game.bg&&game.mode!=='demo'&&game.mode!=='watch'&&(game.screen?p.ctrl==='pad'||p.ctrl==='mouse':mine(p));
 const buried=p=>parts.some(q=>(q.img||q.flash)&&!(q.wait>0)&&Math.abs(q.x-p.x)<(q.s1||q.rad*2)*.5+p.r&&Math.abs(q.y-p.y)<(q.s1||q.rad*2)*.5+p.r);
