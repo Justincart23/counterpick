@@ -494,6 +494,7 @@ body.touch #chatForm{top:calc(8px + env(safe-area-inset-top,0px))}#bPause svg{fi
 .hp-keys{display:grid;grid-template-columns:120px 1fr;gap:9px 12px;margin:0;align-items:center;font-size:15px}
 .hp-keys dt{font-family:var(--display);font-size:18px;color:var(--hot)}
 .hp-keys dd{margin:0}
+.pause-keys{display:grid;gap:10px;width:min(520px,100%);text-align:left;max-height:calc(100dvh - 120px);overflow:auto}.pause-keys[hidden]{display:none}
 .hp-keys kbd{font-size:13px;padding:1px 7px;margin-right:3px}
 .hp-dim{color:var(--muted);margin:0 4px}
 body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{display:none!important}
@@ -679,8 +680,6 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
 .bs-steps li::before{content:counter(st);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--orange);color:#1a0e05;font:800 14px var(--body)}
 #bigLobby.solo .bs-opt[data-opt=bsCards],#bigLobby.solo .bs-opt[data-opt=bsHp],#bigLobby.solo .bs-opt[data-opt=bsTwist]{display:none}
 #bsSeats li.you{border-style:dashed;border-color:var(--orange);color:var(--text)}
-.ctl-tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;display:flex;gap:16px;align-items:center;padding:9px 16px;border-radius:14px;background:rgba(14,8,22,.82);border:1px solid rgba(255,255,255,.12);font:600 14px var(--body);color:var(--text);pointer-events:none;white-space:nowrap;transition:opacity .4s}
-.ctl-tip[hidden]{display:none}.ctl-tip kbd{display:inline-block;min-width:22px;padding:1px 6px;margin-right:3px;border-radius:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font:700 12px var(--mono);text-align:center}
 .mlist.hp-acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:10px}.mlist.hp-acts .btn{min-height:44px;padding:0 18px;font-size:16px;background:rgba(22,13,33,.94);border:2px solid rgba(255,255,255,.2);border-radius:12px;color:var(--text);text-transform:none;letter-spacing:.02em}.mlist.hp-acts .btn.go{background:var(--orange);border-color:var(--orange);color:#1a0e05}.mlist.hp-acts .btn:focus,.mlist.hp-acts .btn:hover{border-color:#fff;transform:translateY(-2px)}.mlist.hp-acts .btn::before,.mlist.hp-acts .btn::after{display:none}
 .phone-tip{margin:12px 0 0;font:600 14px/1.35 var(--body);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
 .phone-tip i{width:12px;height:19px;border:2px solid #ffb547;border-radius:4px;flex:none}
@@ -1041,9 +1040,22 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
 .a2-app{position:absolute;width:44px;height:44px;border-radius:12px;right:18px;bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,.4);animation:a2Hop 2.6s cubic-bezier(.3,1.4,.5,1) infinite}
 @keyframes a2Hop{0%{transform:translate(-90px,-120px) scale(.5) rotate(-20deg);opacity:0}25%{opacity:1}45%,85%{transform:none;opacity:1}100%{transform:none;opacity:1}}
 .a2-steps{display:none;list-style:none;margin:0;padding:0;text-align:left;gap:6px;font:600 15px/1.35 var(--body);color:var(--muted);width:100%}
-.a2-steps li{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:10px}.a2-steps p{margin:0}.a2-steps b{color:var(--text)}
+.a2-steps li{display:grid;grid-template-columns:26px 40px 1fr;align-items:center;gap:10px}.a2-steps p{margin:0}.a2-steps b{color:var(--text)}
 .a2-steps span{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#1a0e05;font:400 15px var(--display)}
-.a2-steps svg{width:22px;height:22px;fill:none;stroke:#7ab8ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.a2-steps b{display:block;font:400 18px/1.15 var(--display);letter-spacing:.03em}.a2-steps small{display:block;font-size:12px;line-height:1.25}
+.a2-steps i{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#f2f0f6;color:#14101c;font:900 12px var(--body);font-style:normal;overflow:hidden}.a2-steps i img{width:40px;height:40px}
+.a2-steps svg{width:23px;height:23px;fill:none;stroke:#0a63d6;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* the browser's own button is just past one edge of the page: the card takes the other, and a big arrow bounces at it */
+#a2hs.low{align-items:flex-start;padding:env(safe-area-inset-top,0px) 0 108px;box-sizing:border-box}#a2hs.low .a2-card{margin-top:8px}
+.a2-card{max-height:calc(100% - 16px);overflow-y:auto}
+#a2Point{position:fixed;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none;right:4px;bottom:calc(2px + env(safe-area-inset-bottom,0px))}#a2Point[hidden]{display:none}
+#a2Point b{padding:5px 12px;border-radius:99px;background:var(--orange);color:#1a0e05;font:400 17px var(--display);letter-spacing:.03em;white-space:nowrap}
+#a2Point svg{width:48px;height:56px;margin:0 8px;fill:var(--orange);stroke:#1a0e05;stroke-width:4;stroke-linejoin:round;animation:a2Down .9s ease-in-out infinite}
+#a2Point.bc{right:auto;left:50%;transform:translateX(-50%);align-items:center}
+#a2Point.tr{bottom:auto;top:calc(2px + env(safe-area-inset-top,0px));flex-direction:column-reverse}#a2Point.tr svg{animation-name:a2UpAt;transform:rotate(180deg)}
+@keyframes a2Down{50%{transform:translateY(-10px)}}@keyframes a2UpAt{0%,100%{transform:rotate(180deg)}50%{transform:translateY(10px) rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){#a2Point svg{animation:none!important}}
+@media (max-height:700px){#a2hs.ios .a2-home{display:none}}
 #a2hs.ios .a2-steps{display:grid}#a2hs.ios .a2-sub{display:none}
 .a2-acts{display:grid;grid-template-columns:2fr 1fr;gap:8px;width:100%;margin-top:4px}
 .a2-acts .btn{font:400 19px var(--display);letter-spacing:.03em;padding:11px 12px;border-radius:14px}
@@ -1053,7 +1065,7 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
 #a2hs.ios .a2-acts{grid-template-columns:1fr}#a2hs.ios .a2-acts [data-a2="later"]{display:none}
 .mobile-row .join-q{flex:1 1 100%;font:400 17px var(--display);letter-spacing:.02em;padding:12px 14px;border-radius:14px;border:2px solid #ffb547;background:rgba(255,181,71,.12);color:var(--text)}.mobile-row .join-q b{color:#ffb547;font-weight:400}
 .a2-btn i{font-style:normal;font-weight:900;color:var(--orange);margin-right:2px}
-@media (max-height:520px){.a2-card{width:min(560px,100%);grid-template-columns:auto 1fr;text-align:left;justify-items:start;column-gap:18px;padding:14px 16px}.a2-home{grid-row:1 / span 4;align-self:center;transform:scale(.8)}.a2-card h3{font-size:21px}.a2-acts{grid-column:2}}
+@media (max-height:520px){#a2hs.ios .a2-card{display:block;text-align:left}#a2hs.ios .a2-steps{grid-template-columns:1fr 1fr;margin:8px 0}#a2hs.low{padding-bottom:0}.a2-card{width:min(560px,100%);grid-template-columns:auto 1fr;text-align:left;justify-items:start;column-gap:18px;padding:14px 16px}.a2-home{grid-row:1 / span 4;align-self:center;transform:scale(.8)}.a2-card h3{font-size:21px}.a2-acts{grid-column:2}}
 /* ---- one card for every pick on a phone: the draft, a team draft, Survival's character, free pick and shop, and the Big Screen
    controller. Every card is on the screen at once (nothing to scroll), all the same height, and each shows the same things in
    the same order: name, art, kind and rarity, what it does, and the numbers it changes on your fighter. Text never gets cut
@@ -1223,7 +1235,6 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="CUUED arena"></canvas>
-<div id="ctlTip" class="ctl-tip desk-only" hidden aria-hidden="true"><span><kbd>A</kbd><kbd>D</kbd> move</span><span><kbd>W</kbd> jump</span><span><b>Mouse</b> aim, click to shoot</span><span><kbd>Shift</kbd> block</span><span><kbd>Esc</kbd> pause</span></div>
 <div id="touchUI" class="touch-only" aria-hidden="true">
   <div class="tstick" id="tsMove"><div class="knob"></div></div>
   <div class="tstick aim" id="tsAim"><div class="knob"></div></div>
@@ -1318,6 +1329,7 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
         <button type="button" data-opt="aim" data-hint="A dotted arc showing where your shot will fly. On phones it shows while you drag to aim." style="--i:6">Aim guide <span class="val">Off</span></button>
         <button type="button" data-opt="chat" data-hint="Text chat with your opponent in online matches. Off hides it both ways." style="--i:6">Chat <span class="val">On</span></button>
         <button type="button" class="touch-only" data-opt="pview" data-hint="Thumb room: the arena sits between two lanes for your thumbs, so they never cover the fight. Fill screen: edge to edge." style="--i:7">Phone view <span class="val">Thumb room</span></button>
+        <button type="button" data-act="controls" data-hint="Which keys, clicks or thumbs do what." style="--i:7">Controls <span class="val">View</span></button>
         <button type="button" data-act="back" data-hint="Back to the main menu." style="--i:7">Back</button>
       </nav>
       <p class="menu-hint" aria-live="polite">The name your opponent sees. Change it whenever you like.</p>
@@ -1346,6 +1358,7 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
             <dt>Aim</dt><dd>Mouse</dd>
             <dt>Shoot</dt><dd>Click</dd>
             <dt>Block</dt><dd>Right-click or <kbd>Shift</kbd></dd>
+            <dt>Emote</dt><dd><kbd>1</kbd> to <kbd>6</kbd>, or the face button</dd>
             <dt>Pause</dt><dd><kbd>Esc</kbd> <span class="hp-dim">·</span> mute <kbd>M</kbd></dd>
             <dt>Phone</dt><dd>Pause menu, <b>Phone controller</b>: scan, and your phone steers</dd>
           </dl>
@@ -1355,6 +1368,7 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
             <dt>Duck / drop</dt><dd>Pull the stick down</dd>
             <dt>Shoot</dt><dd>Right thumb: tap, or drag and let go</dd>
             <dt>Block</dt><dd>The Block button</dd>
+            <dt>Emote</dt><dd>The face button, top of the screen</dd>
             <dt>Full screen</dt><dd>iPhone: Share, Add to Home Screen</dd>
           </dl>
         </div>
@@ -1446,14 +1460,11 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
     <div class="a2-home" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b class="a2-slot"></b><img class="a2-app" src="icon-192.png" alt=""></div>
     <h3 id="a2T">Pop CUUED on your home screen</h3>
     <p class="a2-sub">One tap from your home screen, full screen, no browser bars in the way. Your fighter will be thrilled.</p>
-    <ol class="a2-steps">
-      <li><span>1</span><p>Tap <b>Share</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> in the browser bar (in Safari it can hide under <b>···</b>)</p></li>
-      <li><span>2</span><p>Choose <b>Add to Home Screen</b> <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></p></li>
-      <li><span>3</span><p id="a2Last">Now tap the new <b>CUUED</b> icon on your home screen</p></li>
-    </ol>
+    <ol class="a2-steps" id="a2Steps"></ol>
     <p class="a2-note" id="a2Note" hidden>The icon starts fresh: coins and unlocks earned in this browser stay here.</p>
     <div class="a2-acts"><button type="button" class="btn go" data-a2="go" id="a2Go">Add it</button><button type="button" class="btn" data-a2="later">Maybe later</button></div>
   </div>
+  <div id="a2Point" hidden aria-hidden="true"><b id="a2Tip"></b><svg viewBox="0 0 48 56"><path d="M16 3h16v26h13L24 53 3 29h13z"/></svg></div>
 </div>
 
 <div id="pick" class="overlay" hidden>
@@ -1554,10 +1565,12 @@ body.touch .desk-only,body.touch .desk-only-i,body:not(.touch) .touch-only-i{dis
         <button type="button" data-opt="aim" data-hint="A dotted arc showing where your shot will fly. On phones it shows while you drag to aim." style="--i:4">Aim guide <span class="val">Off</span></button>
         <button type="button" data-opt="chat" data-hint="Text chat with your opponent in online matches. Off hides it both ways." style="--i:4">Chat <span class="val">On</span></button>
         <button type="button" class="touch-only" data-opt="pview" data-hint="Thumb room: the arena sits between two lanes for your thumbs, so they never cover the fight. Fill screen: edge to edge." style="--i:7">Phone view <span class="val">Thumb room</span></button>
+        <button type="button" data-act="controls" data-hint="Which keys, clicks or thumbs do what." style="--i:5">Controls <span class="val">View</span></button>
         <button type="button" data-act="back" data-hint="Back to the pause menu." style="--i:5">Back</button>
       </nav>
       <p class="menu-hint" aria-live="polite">How well the computer aims, dodges and blocks in Practice.</p>
     </div>
+    <div data-sub="controls" class="pause-keys" hidden><div class="hp-panel" id="pauseKeys"></div><nav class="mlist centered"><button type="button" data-act="back" data-back="settings">Back</button></nav></div>
   </div>
 </div>
 
@@ -2781,7 +2794,7 @@ function endDeck(el,list){el.innerHTML='';const m=new Map();for(const c of list)
   if(!m.size){const n=document.createElement('p');n.className='end-score';n.textContent='No cards this time.';el.appendChild(n)}}
 function endStats(list){const el=$('#endStats');if(!el)return;el.innerHTML='';for(const[k,v]of list){const sp=document.createElement('span');sp.innerHTML=`${k} <b>${v}</b>`;el.appendChild(sp)}}
 function endRibbon(text,sad){const r=$('#endRibbon');if(!r)return;r.textContent=text;r.classList.toggle('sad',!!sad);r.style.animation='none';void r.offsetWidth;r.style.animation=''}
-function showEnd(w){game.state='over';cpadEnd(w);ctlTipDone();try{localStorage.setItem('cuued.played','1')}catch(e){}awardMatch(w);{const me=endMe();portalSay('gameplayStop');portalSay('gameOver',{mode:game.mode,won:me?me.team===w:null,rounds:game.wins.slice()})}
+function showEnd(w){game.state='over';cpadEnd(w);try{localStorage.setItem('cuued.played','1')}catch(e){}awardMatch(w);{const me=endMe();portalSay('gameplayStop');portalSay('gameOver',{mode:game.mode,won:me?me.team===w:null,rounds:game.wins.slice()})}
   {const b=$('#endLobby');if(b)b.hidden=!game.screen}
   const L=game.party&&!game.ffa?{name:'Team '+TEAM_N[w],color:players[w].color,cards:[]}:players[w];$('#endTitle').textContent=L.name+' wins';$('#endTitle').style.color=L.color;
   $('#endScore').textContent=game.ffa?`${L.name} won ${game.wins[w]} rounds with ${L.cards.length} cards. Rounds ${game.wins.join('–')}.`:game.party?`Rounds ${game.wins.join('–')}. ${players.filter(p=>p.team===w).map(p=>p.name).join(' and ')} take it.`:`Rounds ${game.wins.join('–')}. ${L.name} finished with ${L.cards.length} cards.`;
@@ -5240,7 +5253,6 @@ function drawPlayer(p){if(!p.alive)return;if(p.graceT>0&&Math.floor(performance.
   ctx.strokeStyle='rgba(14,6,24,.85)';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.stroke();   // the same bold dark outline the platforms and guns carry; the blob itself stays as it was
 
   if(p.cos&&p.cos.pattern&&!(p.hurtT>0))drawPattern(ctx,p.cos.pattern,R);
-  if(bold){ctx.lineWidth=3.6;ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,R+.6,0,TAU);ctx.stroke();ctx.lineWidth=1.8;ctx.strokeStyle='rgba(14,6,24,.9)';ctx.beginPath();ctx.arc(0,0,R+3,0,TAU);ctx.stroke()}
   if(p.ail&&!(p.hurtT>0)){const now=performance.now();ctx.save();ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.clip();
     if(p.ail&1){ctx.fillStyle=`rgba(120,200,40,${.38+.1*Math.sin(now/140)})`;ctx.fillRect(-R,-R,R*2,R*2);ctx.fillStyle='rgba(200,255,120,.35)';for(let i=0;i<4;i++){const a=now/600+i*1.7;ctx.beginPath();ctx.arc(Math.cos(a)*R*.5,Math.sin(a*1.3)*R*.45,R*.12,0,TAU);ctx.fill()}}
     if(p.ail&2){const g=ctx.createLinearGradient(0,R,0,-R);g.addColorStop(0,'rgba(60,10,0,.45)');g.addColorStop(.6,`rgba(255,110,20,${.25+.1*Math.sin(now/50)})`);g.addColorStop(1,'rgba(255,200,80,.1)');ctx.fillStyle=g;ctx.fillRect(-R,-R,R*2,R*2)}
@@ -5689,13 +5701,13 @@ function touchFrame(){const live=touchLive();bodyCls('ingame',live);
   if(live&&touch.aim&&touch.aim.charged&&(touch.aim.maxD||0)<TAP_MOVE)autoAim();   // a Sun Lance held without dragging charges at the rival
   if(touch.lanceAuto){const me=touchMe();if(live&&!touch.aim&&me&&(lanceWind(me)>=0||mouse.tapN>0))autoAim();else touch.lanceAuto=false}   // a tapped Sun Lance keeps tracking the rival through its wind-up, until the beam leaves
   touchAim()}
-function frame(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(ctl.on){padFrame(now);requestAnimationFrame(frame);return}   /* a Big Screen controller draws no game */touchFrame();chatSync();emoSync();cpadTick(dt);ctlTipTick(dt);if(updReady)maybeUpdate();else if(now-updAt>(updAt?6e5:8e3)){updAt=now;checkUpdate()}   /* look for a new version shortly after load, then every 10 minutes */try{perfWatch(dt);update(dt);checkLayers(dt);render()}catch(e){frameErr(e)}requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(ctl.on){padFrame(now);requestAnimationFrame(frame);return}   /* a Big Screen controller draws no game */touchFrame();chatSync();emoSync();cpadTick(dt);if(updReady)maybeUpdate();else if(now-updAt>(updAt?6e5:8e3)){updAt=now;checkUpdate()}   /* look for a new version shortly after load, then every 10 minutes */try{perfWatch(dt);update(dt);checkLayers(dt);render()}catch(e){frameErr(e)}requestAnimationFrame(frame)}
 const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);if(frameErrs.has(k))return;frameErrs.add(k);console.error('[CUUED] frame error',e)}
 
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-08-bold';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-08-clean';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,
@@ -6471,11 +6483,6 @@ function cpadAimAt(L,r,dt){const me=touchMe(),e=me&&(game.mode==='online-guest'&
   if(a==null)a=L.lastA??(me&&Number.isFinite(me.aim)?me.aim:null);   // no rival to follow: the gun stays where it was
   if(a==null||!me||!Number.isFinite(me.x))return;L.lastA=a;cpad.aimA=a;const g=game.mode==='online-guest';mouse.x=me.x+(g?net.offX:0)+Math.cos(a)*260;mouse.y=me.y+(g?net.offY:0)+Math.sin(a)*260}
 // a new keyboard player's first few matches: the controls along the bottom for the first 20 s of play
-const ctlTip={t:0,n:(()=>{try{return+localStorage.getItem('cuued.ctltip')||0}catch(e){return 0}})()};
-function ctlTipTick(dt){const el=$('#ctlTip');if(!el)return;const me=game.mode==='online-guest'?players[net.me]:players.find(p=>p.ctrl==='mouse');
-  const on=ctlTip.n<3&&!touch.on&&!!me&&!game.bg&&!game.screen&&game.mode!=='demo'&&$('#menu').hidden&&$('#pause').hidden&&$('#pick').hidden&&['ready','play','pointEnd'].includes(game.state)&&!cpadDrives()&&ctlTip.t<20;
-  if(on&&game.state==='play')ctlTip.t+=dt;if(el.hidden===on)el.hidden=!on}
-function ctlTipDone(){if(ctlTip.t>0){ctlTip.n++;ctlTip.t=0;try{localStorage.setItem('cuued.ctltip',String(ctlTip.n))}catch(e){}}}
 function cpadEnd(w){const L=cpad.link;if(!L||!L.open||!L.name||!cpadLive())return;L.view='over';cpadSend({t:'end',w,r:matchIds()})}
 // a phone's controls on the host: the newest packet wins; presses, shots and taps are running counters, so none is lost
 function padInput(p,L=p.peer){const inp=p.input,r=L&&L.padIn;
@@ -6527,8 +6534,8 @@ function drawEmotes(){for(const p of players){const k=emoAge(p);if(k>=1||!Number
   const bw=ctx.measureText(txt).width+fs,bh=fs*1.6,bx=clamp(x,bw/2+FRAME,W-bw/2-FRAME),by=Math.max(FRAME+bh/2+4,y-R-86-bh/2);
   ctx.translate(bx,by);ctx.scale(pop,pop);ctx.lineWidth=4;ctx.fillStyle='#ffffff';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-bw/2,-bh/2,bw,bh,bh/2);else ctx.rect(-bw/2,-bh/2,bw,bh);ctx.fill();ctx.strokeStyle=p.color;ctx.stroke();
   ctx.beginPath();ctx.moveTo(-7,bh/2);ctx.lineTo(0,bh/2+10);ctx.lineTo(7,bh/2);ctx.fillStyle='#ffffff';ctx.fill();ctx.fillStyle='#16121c';ctx.fillText(txt,0,1);ctx.restore()}}
-/* never lose yourself: people look bolder than CPUs. Your fighter (on a Big Screen, every person's) is a size up, with a bright
-   white edge and glow, and one caught inside a blast is drawn again on top of it. Nothing floats around it */
+/* never lose yourself: people look bolder than CPUs. Your fighter (on a Big Screen, every person's) is a size up, with a soft
+   white glow, and one caught inside a blast is drawn again on top of it. Nothing floats around it */
 const mine=p=>game.mode==='online-guest'?p===players[net.me]:p.ctrl==='mouse'||p.ctrl==='p2';
 const standout=p=>!game.bg&&game.mode!=='demo'&&game.mode!=='watch'&&(game.screen?p.ctrl==='pad'||p.ctrl==='mouse':mine(p));
 const buried=p=>parts.some(q=>(q.img||q.flash)&&!(q.wait>0)&&Math.abs(q.x-p.x)<(q.s1||q.rad*2)*.5+p.r&&Math.abs(q.y-p.y)<(q.s1||q.rad*2)*.5+p.r);
@@ -6975,15 +6982,28 @@ function a2Maybe(){if(a2.shown||!a2Can()||!a2Due())return;
 function a2First(join,then){if(portal.on||!touch.on||isStandalone()||inApp()||!(isIOS()||/Android/.test(uaStr()))||!a2Due()){then();return}
   if(isIOS()){a2Open(join,then);return}
   let n=0;const wait=()=>{if(a2.ev)a2Open(join,then);else if(++n<16)setTimeout(wait,100);else then()};wait()}
+/* iPhone and iPad: every tap at once (while the browser's menu is open there's no "Next" to press), with an arrow at the
+   first button. Where we don't know where a browser keeps it, there's no arrow rather than one pointing at nothing */
+const A2_ICON={more:'<svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4.5"/></svg>',share:'<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>',plus:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',app:'<img src="icon-192.png" alt="">'};
+function a2Guide(ua,wide){const ipad=!/iPhone|iPod/.test(ua),chrome=/CriOS/.test(ua),safari=!chrome&&!/FxiOS|EdgiOS|OPiOS|GSA\//.test(ua),v=/Version\/(\d+)/.exec(ua);
+  const tucked=safari&&!ipad&&!wide&&!!v&&+v[1]>=26;   // Safari 26 and later tuck Share behind ··· at the bottom right
+  const spot=!safari&&!chrome?'':tucked?'br':chrome||ipad||wide?'tr':'bc';
+  const rows=[['share','Share',tucked?'In the menu that opens':spot?'Where the arrow points':"In your browser's menu"],['plus','Add to Home Screen','Scroll down, or tap View More'],['Add','Add','Top right corner']];
+  if(tucked)rows.unshift(['more','Tap ···','Where the arrow points. See Share instead? Tap that.']);return{spot,rows}}
+function a2Steps(){const w=$('#a2hs'),on=w.classList.contains('ios'),g=a2Guide(uaStr(),typeof innerWidth==='number'&&innerWidth>innerHeight),spot=on?g.spot:'';
+  w.classList.toggle('low',spot==='br'||spot==='bc');const p=$('#a2Point');if(p){p.hidden=!spot;p.className=spot}if(!on)return;
+  setText('#a2Tip',(g.rows[0][0]==='more'?g.rows[0][1]:'Tap '+g.rows[0][1])+' here');
+  const li=(n,icon,name,note,id)=>`<li><span>${n}</span><i aria-hidden="true">${A2_ICON[icon]||icon}</i><p${id?` id="${id}"`:''}><b>${name}</b>${note?`<small>${note}</small>`:''}</p></li>`;
+  const ol=$('#a2Steps');if(ol)ol.innerHTML=g.rows.map((r,k)=>li(k+1,r[0],r[1],r[2])).join('')+li(g.rows.length+1,'app','Open the new CUUED icon',a2.join?`It drops you into room ${a2.join}`:'On your home screen','a2Last')}
 function a2Manifest(code){const l=$('link[rel=manifest]');if(l&&l.setAttribute)l.setAttribute('href',code?'/api/manifest?join='+code:'manifest.webmanifest')}
 function a2Open(join,then){a2.shown=true;a2.join=join||'';a2.then=then||null;const w=$('#a2hs'),ios=!a2.ev;w.classList.toggle('ios',ios);w.classList.toggle('done',false);
   setText('#a2T',a2.join?`Room ${a2.join}: get the app`:A2_TEXT[0]);setText('.a2-sub',A2_TEXT[1]);
   setText('#a2Go',ios?(a2.join?'Not now, join here':'Maybe later'):'Add it');
-  setText('#a2Last',a2.join?`Now tap the new CUUED icon: it drops you into room ${a2.join}`:'Now tap the new CUUED icon on your home screen');
+  a2Steps();
   const n=$('#a2Note');if(n){let had=false;try{had=!!localStorage.getItem('cuued.played')}catch(e){}n.hidden=!(ios&&had)}
   if(a2.join){if(ios)a2Manifest(a2.join);else try{localStorage.setItem('cuued.room',JSON.stringify({c:a2.join,t:Date.now()}))}catch(e){}}
   const st=a2State();a2Save({...st,t:Date.now(),n:(st.n|0)+1});w.hidden=false;sfx('pick',true)}
-function a2Done(){a2Save({...a2State(),done:1});const w=$('#a2hs');if(w.hidden)return;w.classList.toggle('done',true);w.classList.toggle('ios',false);
+function a2Done(){a2Save({...a2State(),done:1});const w=$('#a2hs');if(w.hidden)return;w.classList.toggle('done',true);w.classList.toggle('ios',false);a2Steps();
   setText('#a2T','Now tap the new icon');setText('.a2-sub',a2.join?`Open CUUED from your home screen and you're in room ${a2.join}.`:'CUUED is on your home screen. Open it from there.');setText('#a2Go',a2.join?'Join here instead':'Keep playing here')}
 // closing it carries on with whatever was waiting (the name screen, or joining the room right here)
 function a2Close(){const w=$('#a2hs');if(w.hidden)return;w.hidden=true;if(a2.join){a2Manifest('');try{localStorage.removeItem('cuued.room')}catch(e){}}
@@ -6998,7 +7018,7 @@ function a2HomeCode(code){let q;try{q=new URLSearchParams(location.search)}catch
     if(o&&/^[A-Z0-9]{4}$/.test(o.c)&&Date.now()-o.t<18e5){a2.home=true;return o.c}}
   return code}
 if(typeof addEventListener==='function'){addEventListener('beforeinstallprompt',e=>{e.preventDefault();a2.ev=e;a2Sync()});
-  addEventListener('appinstalled',()=>{a2.ev=null;a2Done();a2Sync()})}
+  addEventListener('appinstalled',()=>{a2.ev=null;a2Done();a2Sync()});addEventListener('resize',()=>{const w=$('#a2hs');if(w&&!w.hidden)a2Steps()})}
 {const w=$('#a2hs');if(w&&w.addEventListener)w.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a2]');if(!b){if(e.target===w&&!a2.join)a2Close();return}initAudio();
   if(b.dataset.a2==='go'&&a2.ev&&!w.classList.contains('done')){const ev=a2.ev;a2.ev=null;a2Sync();try{ev.prompt();ev.userChoice.then(c=>{if(c&&c.outcome==='accepted')a2Done();else a2Close()}).catch(()=>a2Close())}catch(err){a2Close()}return}
   a2Close()})}
@@ -7057,6 +7077,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data
   else if(a==='tutorial')openTut();
   else if(a==='a2hs')a2Open();
   else if(a==='settings')showSub(ov,'settings');
+  else if(a==='controls'){const k=ov.querySelector('#pauseKeys');if(k){k.innerHTML=[...document.querySelectorAll('#menu .hp-keys')].map(d=>d.outerHTML).join('');showSub(ov,'controls')}else{helpTab('controls');showSub(ov,'help')}}
   else if(a==='help'){helpTab('basics');showSub(ov,'help')}
   else if(a==='back')showSub(ov,b.dataset.back||'main');
   else if(a==='resume')togglePause();
