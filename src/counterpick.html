@@ -5189,7 +5189,10 @@ function liveFx(){const now=performance.now();
 function noodle(x0,y0,x1,y1,sag,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo((x0+x1)/2,(y0+y1)/2+sag,x1,y1);ctx.stroke()}
 function drawPlayer(p){if(!p.alive)return;if(p.graceT>0&&Math.floor(performance.now()/90)%2)return;   // blinking while revive grace lasts
   const R=p.r,ax=Math.cos(p.aim),ay=Math.sin(p.aim),face=ax>=0?1:-1;ctx.save();ctx.translate(p.x,p.y);
-  const lw=Math.max(4,R*.36),sk=skinOf(p.color);emoPose(p);
+  const lw=Math.max(4,R*.36),sk=skinOf(p.color);emoPose(p);const bold=standout(p);
+  if(bold){const g=ctx.createRadialGradient(0,0,R*.8,0,0,R*3);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.32,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R*3,0,TAU);ctx.fill();
+    // a size up, grown from the feet so it still stands on the floor (a look only: the hitbox is everyone's)
+    ctx.translate(0,R*1.2);ctx.scale(1.18,1.18);ctx.translate(0,-R*1.2)}
   if(p.grounded){ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(0,R*1.2,R*.95,R*.17,0,0,TAU);ctx.fill()}
   // legs: stubby, a shade darker than the body
   /* legs: on the ground the fighter WALKS: each foot plants and pushes back, then lifts and swings forward with the knee
@@ -5230,6 +5233,7 @@ function drawPlayer(p){if(!p.alive)return;if(p.graceT>0&&Math.floor(performance.
   ctx.strokeStyle='rgba(14,6,24,.85)';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.stroke();   // the same bold dark outline the platforms and guns carry; the blob itself stays as it was
 
   if(p.cos&&p.cos.pattern&&!(p.hurtT>0))drawPattern(ctx,p.cos.pattern,R);
+  if(bold){ctx.lineWidth=3.6;ctx.strokeStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,R+.6,0,TAU);ctx.stroke();ctx.lineWidth=1.8;ctx.strokeStyle='rgba(14,6,24,.9)';ctx.beginPath();ctx.arc(0,0,R+3,0,TAU);ctx.stroke()}
   if(p.ail&&!(p.hurtT>0)){const now=performance.now();ctx.save();ctx.beginPath();ctx.arc(0,0,R,0,TAU);ctx.clip();
     if(p.ail&1){ctx.fillStyle=`rgba(120,200,40,${.38+.1*Math.sin(now/140)})`;ctx.fillRect(-R,-R,R*2,R*2);ctx.fillStyle='rgba(200,255,120,.35)';for(let i=0;i<4;i++){const a=now/600+i*1.7;ctx.beginPath();ctx.arc(Math.cos(a)*R*.5,Math.sin(a*1.3)*R*.45,R*.12,0,TAU);ctx.fill()}}
     if(p.ail&2){const g=ctx.createLinearGradient(0,R,0,-R);g.addColorStop(0,'rgba(60,10,0,.45)');g.addColorStop(.6,`rgba(255,110,20,${.25+.1*Math.sin(now/50)})`);g.addColorStop(1,'rgba(255,200,80,.1)');ctx.fillStyle=g;ctx.fillRect(-R,-R,R*2,R*2)}
@@ -5500,7 +5504,7 @@ function renderNow(){if(ctx.reset)ctx.reset();ctx.setTransform(1,0,0,1,0,0);ctx.
     ctx.fillStyle=q.color;if(q.goo){const k=q.size*(.45+.55*clamp(q.life/q.max,0,1));ctx.globalAlpha=1;ctx.beginPath();ctx.ellipse(q.x,q.y,k,k*(1+Math.min(.8,Math.abs(q.vy)/900)),0,0,TAU);ctx.fill();continue}
     ctx.fillRect(q.x-q.size/2,q.y-q.size/2,q.size,q.size)}
   ctx.globalAlpha=1;ctx.restore();
-  drawFrame();drawMarks();drawEmotes();
+  drawFrame();drawBuried();drawEmotes();
   ctx.restore();ctx.save();viewT();
   const ov=W>VW||H>VH||cam.z>1.001?(()=>{const{ex,ey}=scrExtra();return[-ex,-ey,VW+2*ex,VH+2*ey]})():[0,0,VW,VH];
   const vg=ctx.createRadialGradient(VW/2,VH/2,VH*.45,VW/2,VH/2,H*1.05);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.5)');ctx.fillStyle=vg;ctx.fillRect(...ov);
@@ -5684,7 +5688,7 @@ const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);i
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-08-emotes';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-08-bold';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,
@@ -6516,17 +6520,12 @@ function drawEmotes(){for(const p of players){const k=emoAge(p);if(k>=1||!Number
   const bw=ctx.measureText(txt).width+fs,bh=fs*1.6,bx=clamp(x,bw/2+FRAME,W-bw/2-FRAME),by=Math.max(FRAME+bh/2+4,y-R-86-bh/2);
   ctx.translate(bx,by);ctx.scale(pop,pop);ctx.lineWidth=4;ctx.fillStyle='#ffffff';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-bw/2,-bh/2,bw,bh,bh/2);else ctx.rect(-bw/2,-bh/2,bw,bh);ctx.fill();ctx.strokeStyle=p.color;ctx.stroke();
   ctx.beginPath();ctx.moveTo(-7,bh/2);ctx.lineTo(0,bh/2+10);ctx.lineTo(7,bh/2);ctx.fillStyle='#ffffff';ctx.fill();ctx.fillStyle='#16121c';ctx.fillText(txt,0,1);ctx.restore()}}
-/* never lose yourself in the fireworks: your fighter wears a ring and an arrow in its colour, drawn above every effect, and
-   a fighter inside a blast is drawn again on top of it, name and health and all. On a Big Screen every fighter gets both */
+/* never lose yourself: people look bolder than CPUs. Your fighter (on a Big Screen, every person's) is a size up, with a bright
+   white edge and glow, and one caught inside a blast is drawn again on top of it. Nothing floats around it */
 const mine=p=>game.mode==='online-guest'?p===players[net.me]:p.ctrl==='mouse'||p.ctrl==='p2';
+const standout=p=>!game.bg&&game.mode!=='demo'&&game.mode!=='watch'&&(game.screen?p.ctrl==='pad'||p.ctrl==='mouse':mine(p));
 const buried=p=>parts.some(q=>(q.img||q.flash)&&!(q.wait>0)&&Math.abs(q.x-p.x)<(q.s1||q.rad*2)*.5+p.r&&Math.abs(q.y-p.y)<(q.s1||q.rad*2)*.5+p.r);
-function drawMarks(){if(game.bg||game.mode==='demo'||game.mode==='watch'||!['play','ready','pointEnd'].includes(game.state))return;const t=performance.now()/1000,bob=RM?0:Math.sin(t*5)*3;
-  for(const p of players){if(!p.alive||!Number.isFinite(p.x))continue;if(buried(p))drawPlayer(p);if(!game.screen&&!mine(p))continue;
-    ctx.save();ctx.lineJoin='round';const r=p.r+8;
-    for(const[w,c]of[[7,'rgba(10,6,18,.75)'],[3.5,p.glow]]){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.stroke()}
-    if(emoAge(p)>=1){const a=game.screen?15:12,y=Math.max(FRAME+a*1.2+4,p.y-p.r-76)+bob;ctx.fillStyle=p.color;ctx.strokeStyle='#ffffff';ctx.lineWidth=5;
-      ctx.beginPath();ctx.moveTo(p.x,y);ctx.lineTo(p.x-a,y-a*1.2);ctx.lineTo(p.x+a,y-a*1.2);ctx.closePath();ctx.stroke();ctx.fill()}
-    ctx.restore()}}
+function drawBuried(){if(game.bg||!['play','ready','pointEnd'].includes(game.state))return;for(const p of players)if(p.alive&&Number.isFinite(p.x)&&buried(p))drawPlayer(p)}
 // how see-through a blast is drawn: much more when it would bury a fighter
 function veil(x,y,rad){if(game.bg)return 1;for(const p of players)if(p.alive&&(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y)<(rad+p.r)*(rad+p.r))return .28;return 1}
 function drawFinds(){if(!game.screen)return;const t=performance.now()/1000;
