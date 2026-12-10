@@ -54,6 +54,14 @@ const { load, flushTimers } = require('./env');
     check(near(12), 'Topple: the guest shows the same pile') }
   // Chimes: seven chimes on their own two-hit supports. Shot out, a chime drops away; 6 s later a fresh one hangs on the same
   // line, on the guest too, and a guest's chime swaying under the host's snapshots stays with the host's
+  // Belfry: a shot-out bell stays down, floating on the embers on both screens, and rides the overtime tide
+  both('Belfry'); { const c = H.rigs[2], lava = H.game.map.rects.find((r) => r[4] === 5)[1]; run(1, true); const n = c.nodes[0]; H.hitNode(c, n, null); H.hitNode(c, n, null); run(8, true); const g = G.rigs[2];
+    check(c.mode === 'float' && g.mode === 'float', `Belfry: a shot-out bell floats and is not replaced (host ${c.mode}, guest ${g.mode})`);
+    check(Math.abs(c.y + c.h * 0.75 - lava) < 1 && Math.abs(g.y - c.y) < 2, `Belfry: it sits on the embers on both screens (${Math.round(c.y)}, ${Math.round(g.y)})`); }
+  // the shield jump works on lava: blocking onto the embers launches you and costs no health
+  both('Belfry'); { run(1, true); const p = H.players[0]; p.alive = true; H.resetPlayer(p, [840, 900]); const drop = (block) => { p.x = 960 - 125; p.y = H.game.map.rects.find((r) => r[4] === 5)[1] - p.r - 4; p.vx = 0; p.vy = 300; p.hp = p.s.maxHp; p.emberT = 0; p.blockT = block; let top = 0; for (let i = 0; i < 6; i++) { run(1 / 60, true); top = Math.min(top, p.vy); } return [top, p.s.maxHp - p.hp]; };
+    const [v0, d0] = drop(0), [v1, d1] = drop(0.3);
+    check(d0 > 0 && d1 === 0 && v1 < v0 - 500, `Belfry: a shield jump off the embers is free and higher (plain ${Math.round(v0)} / -${Math.round(d0)} hp, blocked ${Math.round(v1)} / -${Math.round(d1)} hp)`); }
   both('Chimes'); { const c = H.rigs[2]; check(H.rigs.length === 7 && H.rigs.every((r) => r.chime && r.mode === 'swing' && r.nodes[0].max === 2), 'Chimes: seven chimes, each on a two-hit support');
     const home = [c.x, c.y]; c.av = 0.6; run(2, true); check(near(30), `Chimes: the guest's chimes sway with the host's (${Math.round(Math.hypot(G.rigs[2].x - c.x, G.rigs[2].y - c.y))} px)`);
     const n = c.nodes[0]; H.hitNode(c, n, null); check(n.alive && n.hp === 1 && c.mode === 'swing', 'Chimes: one shot only cracks the support');

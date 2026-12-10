@@ -2103,7 +2103,7 @@ MAPS.push(
    sp:[[220,760],[1700,760],[200,960],[1720,960]]},
  // Belfry: seven bells hung over a floor of embers, rising to a peak. Two shots break a bell's line and it drops (with whoever is on it) onto
  // whoever is under it; a new one is lowered a few seconds later. No floor to stand on, so it isn't used for Survival
- {name:'Belfry',...ROOM,noSurv:1,rects:[EM(0,1010,1920)],rigs:bellCols.map(c=>({t:'chime',x:c.x,top:c.top,w:150,h:40})),
+ {name:'Belfry',...ROOM,noSurv:1,float:1,rects:[EM(0,1010,1920)],rigs:bellCols.map(c=>({t:'chime',x:c.x,top:c.top,w:150,h:40})),
    sp:[[bellCols[0].x,bellCols[0].top-24],[bellCols[6].x,bellCols[6].top-24],[bellCols[2].x,bellCols[2].top-24],[bellCols[4].x,bellCols[4].top-24]]},
  // Aqueduct (long lanes and bank shots): a stone channel overhead, broken in the middle, with arches hanging under it; a bucket swings
  // through the break. Fight on the channel, under the arches on the walkway, or from the side ledges
@@ -4050,7 +4050,7 @@ function hitCrate(c){if(c.broken||c.gone>0)return;c.hits=(c.hits|0)+1;const cx=c
   c.broken=1;c.ox=cx;c.oy=c.y+c.h-ORB_R-4;c.y=H+5000;burst(cx,cy,'#c28a52',18,520,5,.6,1200);burst(cx,cy,'#6b4325',10,420,4,.5,1200);sfx('crush');addShake(4)}
 function orbTick(c){if(c.broken!==1||game.mode==='online-guest')return;
   for(const p of players){if(!p.alive||(survOn()&&p.team!==0)||Math.hypot(p.x-c.ox,p.y-c.oy)>p.r+ORB_R+6)continue;
-    c.broken=2;const s=p.s;p.hp=Math.min(s.maxHp,p.hp+Math.max(15,s.maxHp*.12));dropFx(p.x,p.y-p.r-62,'heal','');return}}
+    c.broken=2;const s=p.s;p.hp=Math.min(s.maxHp,p.hp+Math.max(20,s.maxHp*.16));dropFx(p.x,p.y-p.r-62,'heal','');return}}
 const boxOver=(a,x,y,b)=>x<b.x+b.w&&x+a.w>b.x&&y<b.y+b.h&&y+a.h>b.y;
 const rideBlocks=c=>solids.filter(o=>o!==c&&!o.swing&&!(o.hang&&o.st===3)&&!(o.crate&&(o.gone>0||o.broken))&&!(o.rig&&o.mode==='gone'));
 function rideCrush(c,p,dmg){if(game.mode==='online-guest'||c.hit.includes(p))return;c.hit.push(p);if(p.blockT>0){ring(p.x,p.y,'#ffffff',60);sfx('parry');return}
@@ -4097,7 +4097,7 @@ function guestRides(h){updateRides(h);const k=Math.min(1,h*6);
    on its hinge, falls, brings a stack down, or drops a pair of lifts). Collision stays level, so standing and shooting stay
    exact and online stays in step; the drawn piece leans a little while it moves and settles flat when it rests.
    The host decides every break; a guest runs the same physics and is pulled to where the host says. */
-const NODE=15,NODE_D=56,CHIME_NODE=170,RIG_M=['hold','swing','flip','fall','rest','lift','gone'];
+const NODE=15,NODE_D=56,CHIME_NODE=170,RIG_M=['hold','swing','flip','fall','rest','lift','gone','float'];
 let rigs=[],lifts=[];
 function rigArt(w,h,ball){const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);const g=c.getContext('2d');
   if(ball){const r=w/2;g.save();g.translate(r,r);try{const gr=g.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);gr.addColorStop(0,'#8c7f74');gr.addColorStop(.6,'#5a4e47');gr.addColorStop(1,'#2f2724');g.fillStyle=gr}catch(e){g.fillStyle='#5a4e47'}
@@ -4175,7 +4175,10 @@ function rigFall(c,dt){const g=c.ground;
 const CHIME_BACK=4.5;
 function chimeFall(c,dt){c.oneway=true;c.vy=Math.min(1600,c.vy+PG*gMul()*dt);const ny=c.y+c.vy*dt;c.x+=c.vx*dt;c.vx*=Math.max(0,1-dt*.8);
   if(c.vy>CRUSH_V)for(const p of players)if(p.alive&&p.ground!==c&&p.y>ny+c.h*.4&&boxHit(p.x,p.y,p.r,p.r,{x:c.x,y:ny,w:c.w,h:c.h}))rideCrush(c,p,30);
+  if(game.map.float&&ny>=floatY(c)){c.mode='float';c.y=floatY(c);c.vx=c.vy=0;c.hit=[];burst(c.x+c.w/2,c.y+c.h,'#ffb347',16,360,4,.45,500,true);addShake(5);sfx('thud');return}
   c.y=ny;if(c.y>H+80){c.mode='gone';c.y=H+5000;c.vx=c.vy=0;c.regrow=CHIME_BACK}}
+// where a floating bell sits: most of it above the embers, and it rides the tide up in overtime
+const floatY=c=>Math.min(game.map.rects.find(r=>r[4]===5)[1],otKind()==='tide'?H-(game.otRise||0):H)-c.h*.75;
 function chimeBack(c,dt){if(game.mode==='online-guest'||(c.regrow-=dt)>0)return;
   const hx=c.ax-c.w/2,hy=c.len;if(players.some(p=>p.alive&&boxHit(p.x,p.y,p.r+20,p.r+20,{x:hx,y:hy,w:c.w,h:c.h})))return;
   c.mode='swing';c.oneway=false;c.ang=0;c.av=0;c.tilt=0;c.tv=0;c.grow=0;c.hit=[];for(const n of c.nodes){n.alive=true;n.hp=n.max}placeRig(c);c.px=c.lx=c.x;c.py=c.ly=c.y}
@@ -4193,7 +4196,7 @@ function liftPlace(L){L.b[0].y=L.b[0].y0+L.s;L.b[1].y=L.b[1].y0-L.s}
 function updateRigs(dt,keep){if(!rigs.length)return;
   if(!keep)for(const c of rigs){c.px=c.x;c.py=c.y}
   for(const L of lifts)liftStep(L,dt);
-  for(const c of rigs)if(c.chime){if(c.grow<1)c.grow=Math.min(1,c.grow+dt*2.5);if(c.mode==='gone')chimeBack(c,dt);
+  for(const c of rigs)if(c.chime){if(c.grow<1)c.grow=Math.min(1,c.grow+dt*2.5);if(c.mode==='gone')chimeBack(c,dt);else if(c.mode==='float')c.y=floatY(c);
     // landing on a chime or running across it sets it swaying
     else if(c.mode==='swing'&&game.mode!=='online-guest')for(const p of players)if(p.alive&&p.ground===c){if(!p.onChime){p.onChime=c;c.av=clamp(c.av+(p.vx||0)*.0009+Math.sign(p.x-(c.x+c.w/2))*.12,-1,1)}c.av=clamp(c.av+(p.vx||0)*.0012*dt,-1,1)}}
   for(const p of players)if(p.onChime&&p.ground!==p.onChime)p.onChime=null;
@@ -4229,7 +4232,7 @@ function drawRigs(){if(!rigs.length)return;const t=performance.now()/1000,a=clam
     if(c.prop){drawNode(c.x+c.w/2,c.y+c.h/2,c.nodes[0].hp,c.nodes[0].max,t,c.w/2,c.h/2);continue}
     // a bridge still on its hinge turns about it; once the hinge is shot it's a loose slab, drawn where its body really is
     if(c.bridge&&c.nodes[1]&&c.nodes[1].alive&&(c.mode==='hold'||c.mode==='flip')){const ph=c.lphi!=null&&c.mode==='flip'?c.lphi+(c.phi-c.lphi)*a:c.phi,[ax,ay,bx,by]=bridgeAxes(c,ph);ctx.save();ctx.translate(c.hx,c.hy);ctx.transform(ax,ay,bx,by,0,0);ctx.drawImage(c.art,0,0);ctx.restore()}
-    else{ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(c.tilt+(c.bridge&&!c.down?Math.PI/2:0));if(c.mode!=='rest'&&!c.ball&&!c.bridge){ctx.fillStyle='rgba(0,0,0,.28)';slabPath(ctx,-c.w/2+8,-c.h/2+10,c.w,c.h);ctx.fill()}
+    else{ctx.save();ctx.translate(c.x+c.w/2,c.y+c.h/2);ctx.rotate(c.tilt+(c.bridge&&!c.down?Math.PI/2:0));if(c.mode!=='rest'&&c.mode!=='float'&&!c.ball&&!c.bridge){ctx.fillStyle='rgba(0,0,0,.28)';slabPath(ctx,-c.w/2+8,-c.h/2+10,c.w,c.h);ctx.fill()}
       ctx.drawImage(c.art,-c.art.width/2,-c.art.height/2);ctx.restore()}
     for(const n of c.nodes)if(n.alive&&n.k!=='self'){const[x,y]=nodePos(c,n);drawNode(x,y,n.hp,n.max,t)}ctx.globalAlpha=ga}}
 // online guest: the same physics here, nudged toward the host's numbers (a break arrives as a cleared bit and plays out locally)
@@ -4485,13 +4488,14 @@ function lavaStep(h){const c=game.map.lava?{...LAVA,...game.map.lava}:LAVA,t=gam
   const sy=H-game.otRise;
   for(const p of players){if(!p.alive||game.otRise<=0)continue;
     if(p.y<=sy){p.lava=0;continue}
+    if(lavaSave(p))continue;
     if(!p.lava){p.lava=1;sfx('ignite');burst(p.x,sy,'#ffb347',14,360,4,.5,0,true);addShake(5)}
     p.vx*=1-Math.min(1,h*3.5);p.vy=p.vy*(1-Math.min(1,h*2.2))-2500*h;p.airJumps=Math.max(p.airJumps,1);p.kT=Math.max(p.kT||0,.12);
     const hT=p.hurtT;damage(p,LAVA_DPS*h,null);p.hurtT=hT;
     const d=p.dots.find(q=>q.lava);if(d)d.t=2.2;else p.dots.push({dps:8,t:2.2,src:null,f:1,lava:1});
     if(Math.random()<h*6)burst(p.x+rand(-p.r,p.r),sy,'#ffb347',2,240,3,.35,0,true)}}
 function tideStep(h,rate,dmg,cap,k='tide'){game.otRise=Math.min(cap,game.otRise+rate*h);const sy=H-game.otRise,lx=game.otRise,rx=W-game.otRise;
-  for(const p of players)if(p.alive){const hit=k==='tide'?p.y+p.r>sy:p.x-p.r<lx||p.x+p.r>rx;if(hit){p.otT=(p.otT||0)-h;if(p.otT<=0){p.otT=.3;if(k==='tide')p.vy=Math.min(p.vy,-OT_POP);else{p.vx=(p.x<W/2?1:-1)*620;p.vy=Math.min(p.vy,-260)}p.grounded=false;p.ground=null;p.kT=.35;burst(p.x,k==='tide'?sy:p.x<W/2?lx:rx,'#ffb347',10,320,4,.4,0,true);addShake(4);sfx('zap');damage(p,dmg,null)}}}}
+  for(const p of players)if(p.alive){const hit=k==='tide'?p.y+p.r>sy:p.x-p.r<lx||p.x+p.r>rx;if(hit&&k==='tide'&&lavaSave(p))continue;if(hit){p.otT=(p.otT||0)-h;if(p.otT<=0){p.otT=.3;if(k==='tide')p.vy=Math.min(p.vy,-OT_POP);else{p.vx=(p.x<W/2?1:-1)*620;p.vy=Math.min(p.vy,-260)}p.grounded=false;p.ground=null;p.kT=.35;burst(p.x,k==='tide'?sy:p.x<W/2?lx:rx,'#ffb347',10,320,4,.4,0,true);addShake(4);sfx('zap');damage(p,dmg,null)}}}}
 function meteorStep(h,kind){const a=players.filter(p=>p.alive),bolt=kind==='bolt';game.metT=(game.metT||0)-h;
   if(game.metT<=0&&a.length){const over=game.pointT-otAt();game.metT=Math.max(.3,(bolt?1:1.2)-over*.04);const p=pick(a);const T=bolt?.8:1.5;
     game.mets.push({x:clamp(p.x+rand(-1,1)*Math.max(0,150-over*6),60,W-60),y:p.y+p.r,t:T,max:T,R:bolt?85:105,bolt})}
@@ -4705,8 +4709,8 @@ function moveIntent(p,dt){const s=p.s,inp=p.input;p.dropT-=dt;p.jumpBuf-=dt;p.co
   if(p.grounded&&p.ground&&(p.ground.swing||p.ground.ride)){p.x+=p.ground.dx;p.y+=p.ground.dy}
   if(p.grounded)p.coyote=.12;
   // embers: standing on them burns and throws you up (like the arena's bottom edge, a little gentler)
-  if(p.grounded&&p.ground&&p.ground.kind===5){const gx=p.x,gy=p.ground.y;p.vy=-EMBER_POP;p.grounded=false;p.ground=null;p.coyote=0;p.airJumps=p.s.airJumps;p.y-=2;
-    if((p.emberT||0)<=0){p.emberT=.3;burst(gx,gy,'#ffb347',14,380,4,.4,0,true);burst(gx,gy,'#ff5a1f',8,260,3,.3,0,true);addShake(5);sfx('zap');damage(p,EMBER_DMG,null)}}
+  if(p.grounded&&p.ground&&p.ground.kind===5){if(lavaSave(p)){p.y-=2}else{const gx=p.x,gy=p.ground.y;p.vy=-EMBER_POP;p.grounded=false;p.ground=null;p.coyote=0;p.airJumps=p.s.airJumps;p.y-=2;
+    if((p.emberT||0)<=0){p.emberT=.3;burst(gx,gy,'#ffb347',14,380,4,.4,0,true);burst(gx,gy,'#ff5a1f',8,260,3,.3,0,true);addShake(5);sfx('zap');damage(p,EMBER_DMG,null)}}}
   p.emberT=(p.emberT||0)-dt;
   // drop through a one-way plank
   if(inp.down&&p.grounded&&p.ground&&p.ground.oneway&&canDrop(p,p.ground)){p.dropT=.25;p.grounded=false;p.ground=null;p.coyote=0;p.y+=2}
@@ -4737,6 +4741,10 @@ function moveIntent(p,dt){const s=p.s,inp=p.input;p.dropT-=dt;p.jumpBuf-=dt;p.co
 /* the arena edges are an energy border, not walls: touching one knocks you back inside (sides and ceiling) or pops you up
    off the bottom with a small nudge, and the host deals the damage. You can't stand on, cling to or wall-jump off an edge. */
 const EMBER_DMG=14,EMBER_POP=820,EDGE_DMG=18,EDGE_FLOOR_DMG=24,EDGE_FLOOR_POP=860,EDGE_BLOCK_POP=1750,EDGE_BLOCK_SIDE=1350,EDGE_BLOCK_TOP=1500;
+// the same shield jump off any lava (embers, the overtime tide, a climb's rising lava): block as you touch it for no damage and a full launch
+function lavaSave(p){if(!(p.blockT>0||p.localBlockT>0))return false;
+  if(p.vy>-EDGE_BLOCK_POP*.5){ring(p.x,p.y+p.r,'#ffffff',90);burst(p.x,p.y+p.r,'#ffffff',16,460,4,.4,0,true);addShake(4);sfx('block')}
+  p.vy=-EDGE_BLOCK_POP;p.padT=.6;p.airJumps=p.s.airJumps;p.grounded=false;p.ground=null;p.coyote=0;return true}
 function edgeBounce(p){const R=p.r,lo=FRAME+R;let hit=null;
   // blocking into a border is the "sketchy jump": no damage, and it fires you back in (sides) or spikes you down (top)
   const bl=p.blockT>0||p.localBlockT>0;
@@ -5714,7 +5722,7 @@ const frameErrs=new Set();function frameErr(e){const k=String(e&&e.message||e);i
 
 /* ---------- online: peer-to-peer via PeerJS. The host's browser runs the match for both players;
    the guest sends its inputs and draws the host's snapshots. A free public broker only introduces the two browsers. ---------- */
-const BUILD='2026-12-08-hue';   // both players must run the same build: arena lists and rules have to match
+const BUILD='2026-12-10-lavabells';   // both players must run the same build: arena lists and rules have to match
 const ROOM_ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ROOM_PREFIX='cuued-v1-';
 const net={role:null,peer:null,conn:null,connected:false,code:'',remoteName:'',remote:null,snap:null,snapAt:0,bmap:new Map(),
   out:{jc:0,bc:0,sc:0},sendT:0,pingT:0,rtt:0,fx:[],joinTimer:0,seq:0,ice:null,relay:false,iceAt:0,iceTried:false,icePromise:null,
